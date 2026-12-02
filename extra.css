@@ -20,7 +20,7 @@ td.tv{color:var(--mute)}
 .nt:hover{text-decoration:underline}
 .ntags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .ntags span{font-size:12px;color:var(--mute);background:var(--soft);border-radius:3px;padding:1px 6px}
-.chip-s{font:700 12px Archivo,sans-serif;border:1px solid var(--ink);border-radius:3px;background:var(--bg);color:var(--ink);padding:1px 6px;cursor:pointer;min-height:24px}
+.chip-s{font:700 12px Lato,Roboto,Arial,Helvetica,sans-serif;border:1px solid var(--ink);border-radius:3px;background:var(--bg);color:var(--ink);padding:1px 6px;cursor:pointer;min-height:24px}
 .news.compact .ni{padding:8px 0}.news.compact .nt{font-size:15px}
 .nlist{padding-top:0}
 @media (max-width:760px){.sfilters{grid-template-columns:repeat(2,minmax(0,1fr))}.nbar select{flex:1 1 140px}.nt{font-size:16px}}
