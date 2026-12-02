@@ -1,0 +1,26 @@
+/* ---------- ticker strip ---------- */
+.ticker{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:13px;margin:14px 0 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ticker::-webkit-scrollbar{display:none}
+.tq{flex:none}.tq b{font-weight:700;margin-right:2px}.tq.meta{margin:0;font-size:12px}
+
+/* ---------- stocks ---------- */
+.sfilters{grid-template-columns:2fr repeat(3,minmax(0,1fr)) auto}
+td.tv{color:var(--mute)}
+
+/* ---------- news ---------- */
+.nbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:0;padding-bottom:8px}
+.nbar select{width:auto;min-width:160px}
+.nsearch{display:block;min-width:min(340px,100%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.news{list-style:none;margin:0;padding:0;display:grid}
+.ni{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.nm{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mute)}
+.src{font-weight:700;color:var(--ink)}.src.off{color:var(--red)}
+.nt{font-size:17px;font-weight:600;line-height:1.35;text-decoration:none}
+.nt:hover{text-decoration:underline}
+.ntags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.ntags span{font-size:12px;color:var(--mute);background:var(--soft);border-radius:3px;padding:1px 6px}
+.chip-s{font:700 12px Archivo,sans-serif;border:1px solid var(--ink);border-radius:3px;background:var(--bg);color:var(--ink);padding:1px 6px;cursor:pointer;min-height:24px}
+.news.compact .ni{padding:8px 0}.news.compact .nt{font-size:15px}
+.nlist{padding-top:0}
+@media (max-width:760px){.sfilters{grid-template-columns:repeat(2,minmax(0,1fr))}.nbar select{flex:1 1 140px}.nt{font-size:16px}}

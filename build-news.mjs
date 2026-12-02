@@ -1,0 +1,97 @@
+// Builds data/news.json: market-moving headlines from a fixed list of established publishers and
+// official regulators (no aggregators, no social media), tagged by topic, plus a price snapshot for the ticker strip.
+// Only headline, link, source and time are kept; article text stays with the publisher.
+// Run: node build-news.mjs   (Node 18+, no dependencies). The live site refreshes this every ~15 minutes.
+
+import { writeFile, mkdir } from 'node:fs/promises';
+
+const UA = 'mf-tracker/1.0 (+https://github.com/shekhartejwani/mf-tracker)';
+// [source, feed URL, official?, region]
+const FEEDS = [
+  ['RBI', 'https://www.rbi.org.in/pressreleases_rss.xml', true, 'India'],
+  ['SEBI', 'https://www.sebi.gov.in/sebirss.xml', true, 'India'],
+  ['BSE', 'https://www.bseindia.com/data/xml/notices.xml', true, 'India'],
+  ['Economic Times', 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms', false, 'India'],
+  ['Economic Times', 'https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms', false, 'India'],
+  ['Economic Times', 'https://economictimes.indiatimes.com/news/economy/policy/rssfeeds/1106944246.cms', false, 'India'],
+  ['Economic Times', 'https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms', false, 'India'],
+  ['Mint', 'https://www.livemint.com/rss/markets', false, 'India'],
+  ['Mint', 'https://www.livemint.com/rss/economy', false, 'India'],
+  ['BusinessLine', 'https://www.thehindubusinessline.com/markets/feeder/default.rss', false, 'India'],
+  ['BusinessLine', 'https://www.thehindubusinessline.com/economy/feeder/default.rss', false, 'India'],
+  ['Moneycontrol', 'https://www.moneycontrol.com/rss/marketreports.xml', false, 'India'],
+  ['Wall Street Journal', 'https://feeds.a.dj.com/rss/RSSMarketsMain.xml', false, 'Global'],
+  ['Financial Times', 'https://www.ft.com/markets?format=rss', false, 'Global'],
+  ['BBC', 'https://feeds.bbci.co.uk/news/business/rss.xml', false, 'Global'],
+];
+
+// Topic tags (case-insensitive). An item can carry several.
+const TOPICS = [
+  ['Markets', /\b(sensex|nifty|stock market|share market|markets?|stocks?|shares?|dalal street|equit(y|ies)|ipo|index|indices|rall(y|ies)|sell-?off|investors?|fii|dii|fpi)\b/i],
+  ['Policy & Govt', /\b(rbi|reserve bank|sebi|government|govt|ministry|minister|budget|gst|tax(es|ation)?|policy|regulat\w*|cabinet|tariffs?|repo rate|monetary|fiscal|parliament|niti aayog|circular|pli|duty|subsid\w*|centre|lok sabha|rajya sabha|bill|norms?|guidelines?)\b/i],
+  ['Economy', /\b(inflation|gdp|cpi|wpi|growth|iip|pmi|trade deficit|exports?|imports?|rupee|forex|economy|economic|jobs|unemployment|interest rates?)\b/i],
+  ['Global', /\b(fed|federal reserve|u\.?s\.?|wall street|dow|nasdaq|s&p|china|chinese|japan|europe|ecb|global|world|trump|opec|treasur(y|ies)|dollar|yen|yuan|uk|britain|germany|korea|asia)\b/i],
+  ['Commodities', /\b(gold|silver|crude|oil|brent|copper|commodit(y|ies)|natural gas|aluminium|aluminum|zinc|metals?)\b/i],
+];
+export const SECTORS = [
+  ['Banking', /\b(banks?|banking|lenders?|npa|deposits?|loans?|credit)\b/i], ['IT', /\b(it services|software|tech|technology|infosys|tcs|wipro|hcl|ai)\b/i],
+  ['Automobile', /\b(auto|automobile|cars?|vehicles?|ev|two-wheelers?|tractors?)\b/i], ['Pharma & Healthcare', /\b(pharma\w*|drugs?|usfda|fda|healthcare|hospitals?|vaccines?)\b/i],
+  ['Metals & Mining', /\b(steel|metals?|aluminium|copper|mining|iron ore|coal)\b/i], ['Oil & Gas', /\b(oil|gas|crude|refin\w*|petrol|diesel|opec)\b/i],
+  ['Power', /\b(power|electricity|renewable|solar|wind energy|discoms?)\b/i], ['FMCG', /\b(fmcg|consumer goods|food|beverages?|rural demand)\b/i],
+  ['Realty', /\b(real estate|realty|housing|property|properties)\b/i], ['Telecom', /\b(telecom|5g|spectrum|tariff hike)\b/i], ['Defence', /\b(defen[cs]e|military|missiles?)\b/i],
+  ['Cement & Construction', /\b(cement|construction|infrastructure|roads?|highways?|railways?)\b/i], ['Financial Services', /\b(nbfcs?|insurance|insurers?|mutual funds?|amcs?|fintech|brokers?)\b/i],
+];
+
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…' };
+const clean = s => (s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '')
+  .replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m)
+  .replace(/\s+/g, ' ').trim();
+const tag = (x, t) => { const m = new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'i').exec(x); return m ? m[1] : ''; };
+
+async function getFeed([source, url, official, region]) {
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const xml = await res.text();
+    const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+    return items.map(it => {
+      const title = clean(tag(it, 'title')), link = clean(tag(it, 'link')) || clean(tag(it, 'guid'));
+      const ts = Date.parse(clean(tag(it, 'pubDate')) || clean(tag(it, 'dc:date')) || '') || null;
+      return { title, link, ts, source, official, region };
+    }).filter(x => x.title && /^https?:\/\//.test(x.link) && x.ts);
+  } catch (e) { console.warn(`  ${source} (${url}): ${e.message}`); return []; }
+}
+
+// Price snapshot for the ticker strip (Yahoo, delayed ~15 minutes during market hours).
+const QUOTES = [['^BSESN', 'Sensex'], ['^NSEI', 'Nifty 50'], ['^NSEBANK', 'Nifty Bank'], ['INR=X', 'USD/INR'], ['GC=F', 'Gold'], ['SI=F', 'Silver'],
+  ['BZ=F', 'Brent crude'], ['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq'], ['^N225', 'Nikkei 225'], ['^HSI', 'Hang Seng'], ['^FTSE', 'FTSE 100'], ['^GDAXI', 'DAX']];
+async function quotes() {
+  try {
+    const q = new URLSearchParams({ symbols: QUOTES.map(x => x[0]).join(','), range: '1d', interval: '5m' });
+    const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json(), by = new Map((j.spark?.result || []).map(r => [r.symbol, r.response?.[0]?.meta]));
+    return QUOTES.map(([s, n]) => { const m = by.get(s); if (!m?.regularMarketPrice) return null;
+      const prev = m.chartPreviousClose || m.previousClose; return { sym: s, name: n, price: m.regularMarketPrice, chg: prev ? Math.round((m.regularMarketPrice / prev - 1) * 1e4) / 100 : null, cur: m.currency, t: m.regularMarketTime }; }).filter(Boolean);
+  } catch (e) { console.warn('  quotes:', e.message); return []; }
+}
+
+async function main() {
+  const all = (await Promise.all(FEEDS.map(getFeed))).flat();
+  const cutoff = Date.now() - 4 * 864e5, seen = new Set(), items = [];
+  for (const x of all.sort((a, b) => b.ts - a.ts)) {
+    const k = x.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80);
+    if (x.ts < cutoff || x.ts > Date.now() + 36e5 || seen.has(k)) continue;
+    seen.add(k);
+    const tags = TOPICS.filter(([, rx]) => rx.test(x.title)).map(t => t[0]);
+    if (x.official && !tags.includes('Policy & Govt')) tags.unshift('Policy & Govt');
+    const sectors = SECTORS.filter(([, rx]) => rx.test(x.title)).map(t => t[0]);
+    items.push({ t: x.title, u: x.link, s: x.source, o: x.official || undefined, r: x.region, ts: x.ts, tags, sec: sectors.length ? sectors : undefined });
+    if (items.length >= 400) break;
+  }
+  const out = { generatedAt: new Date().toISOString(), sources: [...new Set(FEEDS.map(f => f[0]))], quotes: await quotes(), items };
+  await mkdir(new URL('./data/', import.meta.url), { recursive: true });
+  await writeFile(new URL('./data/news.json', import.meta.url), JSON.stringify(out));
+  console.log(`Wrote data/news.json — ${items.length} headlines from ${new Set(items.map(i => i.s)).size} sources, ${out.quotes.length} quotes`);
+}
+main().catch(e => { console.error(e); process.exit(1); });

@@ -1,6 +1,7 @@
 {
 // ---------- config ----------
-const DATA_URL = 'data/funds.json';                    // built daily from AMFI by build-data.mjs
+const BASE = window.MF_BASE || '';                     // a standalone copy sets this to the live site's address
+const DATA_URL = BASE + 'data/funds.json';             // built daily from AMFI by build-data.mjs
 // Live full NAV history for charts. The ref parameter avoids stale cached copies on mfapi.in that lack CORS headers.
 const HISTORY_API = (code, bust) => `https://api.mfapi.in/mf/${code}?ref=mftracker${bust ? '&t=' + Date.now() : ''}`;
 const PAGE = 50;
@@ -24,7 +25,7 @@ async function load() {
   // 1) A standalone copy may name the live site's data URL to pull fresh numbers from.
   // 2) Otherwise fetch data/funds.json next to the page.
   // 3) A standalone copy also carries an embedded snapshot as the last resort.
-  const urls = [window.MF_REMOTE_DATA_URL, window.MF_EMBEDDED ? null : DATA_URL].filter(Boolean);
+  const urls = [window.MF_EMBEDDED && !BASE ? null : DATA_URL].filter(Boolean);
   let err = '';
   for (const u of urls) {
     try {
@@ -58,19 +59,17 @@ async function load() {
   }
   $('periods').innerHTML = P.map(p => `<button data-p="${p}">${p}<span>${CAGR.has(p) ? 'CAGR' : 'abs'}</span></button>`).join('');
   render();
-  window.MF = { D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
+  window.MF = { BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
   window.dispatchEvent(new Event('mf:ready'));
   route();
 }
 
-// ---------- views (#performance, #plan, #baskets) ----------
+// ---------- views (#performance, #stocks, #global, #commodities, #news, #plan, #baskets) ----------
+const VIEWS = { performance: 'vPerf', stocks: 'vStk', global: 'vGlob', commodities: 'vGlob', news: 'vNews', plan: 'vPlan', baskets: 'vBask' };
 function route() {
   const v = (location.hash || '#performance').slice(1);
-  const view = ['plan', 'baskets', 'global'].includes(v) ? v : 'performance';
-  $('vPerf').hidden = view !== 'performance';
-  $('vPlan').hidden = view !== 'plan';
-  $('vBask').hidden = view !== 'baskets';
-  $('vGlob').hidden = view !== 'global';
+  const view = VIEWS[v] ? v : 'performance';
+  for (const id of new Set(Object.values(VIEWS))) $(id).hidden = id !== VIEWS[view];
   $('periods').hidden = view !== 'performance';
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
   window.dispatchEvent(new CustomEvent('mf:view', { detail: view }));

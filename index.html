@@ -8,17 +8,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extra.css">
 </head>
 <body>
 <header class="top band">
   <div class="brand">
-    <h1>Every Indian fund and world market, <span class="nw">every horizon</span></h1>
+    <h1>Indian funds, stocks and world markets, <span class="nw">every horizon</span></h1>
     <p class="meta" id="meta">Loading the latest NAVs from AMFI…</p>
   </div>
+  <div class="ticker" id="ticker" aria-label="Live prices" hidden></div>
   <nav class="tabs" aria-label="Sections">
-    <a href="#performance" data-v="performance">Performance</a>
-    <a href="#plan" data-v="plan">Plan</a>
+    <a href="#performance" data-v="performance">Mutual funds</a>
+    <a href="#stocks" data-v="stocks">Stocks</a>
     <a href="#global" data-v="global">Global</a>
+    <a href="#commodities" data-v="commodities">Commodities</a>
+    <a href="#news" data-v="news">News</a>
+    <a href="#plan" data-v="plan">Plan</a>
     <a href="#baskets" data-v="baskets">Baskets <span id="bCount"></span></a>
   </nav>
   <nav class="periods" id="periods" aria-label="Return period"></nav>
@@ -100,20 +105,20 @@
 <div id="vGlob" class="view" hidden>
   <section class="band gtop">
     <div>
-      <h2 class="gh">World stock markets</h2>
+      <h2 class="gh" id="gTitle">World stock markets</h2>
       <p class="meta" id="gMeta">Loading world markets…</p>
     </div>
     <div class="gctl">
       <div class="seg" id="gCur" role="group" aria-label="Currency"><button data-c="inr" class="on">In ₹ rupees</button><button data-c="local">In local currency</button></div>
-      <div class="seg" id="gKind" role="group" aria-label="Show"><button data-k="index" class="on">Indices</button><button data-k="etf">Country ETFs</button></div>
+      <div class="seg" id="gKind" role="group" aria-label="Show"></div>
     </div>
   </section>
   <nav class="periods gper" id="gPer" aria-label="Return period"></nav>
   <section class="band charts gcharts">
     <div class="panel"><div class="panel-h"><h2 id="gBarTitle">Ranked by return</h2></div><div id="gBars" class="bars"></div></div>
     <div class="panel">
-      <div class="panel-h"><h2>Invest from India</h2></div>
-      <p class="meta gnote">Two common routes for Indian residents: (1) Indian mutual funds that invest abroad, listed by country below (some have paused new investments because of SEBI's industry-wide overseas limit, so check with the fund house); (2) the RBI's Liberalised Remittance Scheme, which lets you send up to US$250,000 a year abroad, for example to buy US-listed ETFs through an international broker.</p>
+      <div class="panel-h"><h2 id="gIndiaTitle">Invest from India</h2></div>
+      <p class="meta gnote" id="gIndiaNote">Two common routes for Indian residents: (1) Indian mutual funds that invest abroad, listed by country below (some have paused new investments because of SEBI's industry-wide overseas limit, so check with the fund house); (2) the RBI's Liberalised Remittance Scheme, which lets you send up to US$250,000 a year abroad, for example to buy US-listed ETFs through an international broker.</p>
       <div id="gIndia" class="bars"></div>
     </div>
   </section>
@@ -122,6 +127,49 @@
     <div class="tablewrap"><table class="gtab cards"><thead><tr id="gHead"></tr></thead><tbody id="gBody"></tbody></table></div>
     <p class="meta" id="gSrc"></p>
   </section>
+</div>
+
+<div id="vStk" class="view" hidden>
+  <section class="band gtop">
+    <div><h2 class="gh">Indian stocks (BSE and NSE)</h2><p class="meta" id="sMeta">Loading stocks…</p></div>
+  </section>
+  <nav class="periods gper" id="sPer" aria-label="Return period"></nav>
+  <section class="band stats" id="sStats" aria-live="polite"></section>
+  <section class="band charts">
+    <div class="panel">
+      <div class="panel-h"><h2 id="sMovTitle">Top gainers</h2>
+        <div class="seg" id="sMv" role="group" aria-label="Show gainers or losers"><button data-mv="top" class="on">Gainers</button><button data-mv="bottom">Losers</button></div></div>
+      <div id="sMovers" class="bars"></div>
+    </div>
+    <div class="panel"><div class="panel-h"><h2 id="sSecTitle">Median return by sector</h2></div><div id="sSectors" class="bars"></div></div>
+  </section>
+  <section class="band filters sfilters" aria-label="Stock filters">
+    <label class="search"><span>Search</span><input id="sQ" type="search" placeholder="Company name, ticker or BSE code" autocomplete="off"></label>
+    <label><span>Sector</span><select id="sSec"></select></label>
+    <label><span>BSE group</span><select id="sGrp"></select></label>
+    <label><span>Sort</span><select id="sSort"><option value="desc">Highest return</option><option value="asc">Lowest return</option><option value="turn">Most traded today</option><option value="name">Name A–Z</option></select></label>
+    <button id="sReset" class="ghost">Reset</button>
+  </section>
+  <section class="band list">
+    <p class="count" id="sCount"></p>
+    <div class="tablewrap"><table class="cards"><thead><tr id="sHead"></tr></thead><tbody id="sBody"></tbody></table></div>
+    <button id="sMore" class="ghost wide" hidden>Show more</button>
+    <p class="meta">Prices, volumes and the 1-day change come from BSE's official end-of-day file; longer returns use split- and bonus-adjusted history from Yahoo Finance. Nearly every NSE-listed company is also listed on BSE, so it appears here. Small and thinly traded stocks (BSE groups X, XT, Z and SME) can show extreme moves; group A is shown by default.</p>
+  </section>
+</div>
+
+<div id="vNews" class="view" hidden>
+  <section class="band gtop">
+    <div><h2 class="gh">Market news</h2><p class="meta" id="nMeta">Loading headlines…</p></div>
+    <div class="gctl"><label class="nsearch"><span class="sr">Search news</span><input id="nQ" type="search" placeholder="Search headlines, e.g. RBI, Infosys, crude" autocomplete="off"></label></div>
+  </section>
+  <section class="band nbar">
+    <div class="seg" id="nTopic" role="group" aria-label="Topic"></div>
+    <select id="nSec" aria-label="Sector"></select>
+    <select id="nSrc" aria-label="Source"></select>
+  </section>
+  <section class="band nlist"><ol id="nList" class="news"></ol><button id="nMore" class="ghost wide" hidden>Show more</button>
+    <p class="meta" id="nSrcNote"></p></section>
 </div>
 
 <div id="vBask" class="view" hidden>
@@ -138,7 +186,7 @@
 </main>
 
 <footer class="band foot">
-  <p><b>Data:</b> Net asset values come from the <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">Association of Mutual Funds in India (AMFI)</a>, refreshed automatically every day. Fund charts load full daily history live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data. World markets: closing prices and exchange rates from Yahoo Finance (an unofficial free feed), refreshed daily.</p>
+  <p><b>Data:</b> Net asset values come from the <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">Association of Mutual Funds in India (AMFI)</a>, refreshed automatically every day. Fund charts load full daily history live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data. Indian stocks: BSE official end-of-day prices, with split-adjusted history from Yahoo Finance. World markets and commodities: Yahoo Finance (an unofficial free feed). News: headlines and links from established publishers and official regulators only.</p>
   <p>Returns up to 1 year are absolute; 3, 5 and 10 year returns are annualised (CAGR). A fund shows “–” for periods older than the fund. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. Nothing on this site is investment advice.</p>
 </footer>
 
@@ -170,11 +218,30 @@
     <table class="rtab"><thead><tr><th>Period</th><th class="n">Local currency</th><th class="n">In ₹</th></tr></thead><tbody id="gRet"></tbody></table>
     <h3 class="gfh" id="gFundsH"></h3>
     <div id="gFunds" class="bars"></div>
+    <h3 class="gfh" id="gNewsH">Related headlines</h3>
+    <ol id="gNews" class="news compact"></ol>
+  </div>
+</dialog>
+
+<dialog id="sdlg" aria-labelledby="sName">
+  <div class="dlg">
+    <div class="dlg-h"><div><h2 id="sName"></h2><p class="meta" id="sSub"></p></div><button class="x" id="sClose" aria-label="Close">×</button></div>
+    <div class="dlg-nav">
+      <div><span class="big" id="sLast"></span><span class="meta" id="sLastNote"></span></div>
+      <div class="seg" id="sRanges" role="group" aria-label="Chart range"></div>
+    </div>
+    <div class="fig" id="sFig"><svg id="sSvg" role="img" aria-label="Share price chart"></svg><div class="tip" id="sTip" hidden></div></div>
+    <p class="meta" id="sChartNote"></p>
+    <table class="rtab"><thead><tr><th>Period</th><th class="n">Return</th></tr></thead><tbody id="sRet"></tbody></table>
+    <h3 class="gfh">Related headlines</h3>
+    <ol id="sNews" class="news compact"></ol>
   </div>
 </dialog>
 
 <script src="app.js"></script>
 <script src="tools.js"></script>
 <script src="global.js"></script>
+<script src="stocks.js"></script>
+<script src="news.js"></script>
 </body>
 </html>
