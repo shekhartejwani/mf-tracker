@@ -1,0 +1,36 @@
+name: Refresh news and ticker
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # every 15 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news
+  cancel-in-progress: true
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch headlines and prices
+        run: node build-news.mjs
+      - name: Publish to the live-data branch
+        # One small commit that replaces the previous one, so the branch never grows.
+        run: |
+          mkdir -p out && cp data/news.json out/
+          cd out
+          git init -q -b live-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          git commit -qm "News $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live-data
