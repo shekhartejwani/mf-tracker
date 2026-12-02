@@ -106,3 +106,126 @@ window.addEventListener('mf:view', e => {
 });
 window.MFN = { load, fill };
 }
+
+// "Why markets moved": a plain-language summary per region and per Indian sector, built from today's prices
+// (ticker + BSE data) and the themes found in today's headlines from the whitelisted sources.
+// It reports what moved and what the news is talking about; it does not invent causes.
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
+const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const word = v => v == null ? 'mixed' : v >= 1.5 ? 'sharply higher' : v > 0.2 ? 'higher' : v > -0.2 ? 'roughly flat' : v > -1.5 ? 'lower' : 'sharply lower';
+
+// Market-moving themes: what to look for in a headline, and why it usually matters (general explainer).
+const THEMES = [
+  ['Foreign investor flows', /\b(fii|fpi|foreign (portfolio )?investors?|foreign funds?|outflows?|inflows?)\b/i, 'Foreign investors own a large share of big Indian companies, so their buying or selling moves the Sensex and Nifty.'],
+  ['RBI and interest rates', /\b(rbi|repo rate|rate cut|rate hike|monetary policy|mpc|interest rates?|liquidity)\b/i, 'Lower rates cut borrowing costs and help banks, property and car makers; higher rates do the opposite.'],
+  ['US Federal Reserve', /\b(fed|federal reserve|powell|fomc)\b/i, 'US rate moves shift global money flows: higher US rates pull money out of markets like India.'],
+  ['Crude oil prices', /\b(crude|brent|oil prices?|opec)\b/i, 'India imports most of its oil, so costlier crude raises costs, inflation and pressure on the rupee.'],
+  ['Rupee and dollar', /\b(rupee|dollar|forex|currency)\b/i, 'A weaker rupee helps exporters like IT and pharma but makes imports and foreign debt costlier.'],
+  ['Company results', /\b(q[1-4]|quarter(ly)? results?|earnings|profit|revenue|guidance|results)\b/i, 'Results that beat or miss expectations move individual stocks and, for big companies, the whole index.'],
+  ['Inflation and growth data', /\b(inflation|cpi|wpi|gdp|iip|pmi|growth)\b/i, 'Inflation and growth numbers shape expectations for interest rates and company earnings.'],
+  ['Trade and tariffs', /\b(tariffs?|trade (deal|war|talks)|exports?|imports?|duty|duties)\b/i, 'Tariffs and trade deals change what exporters can earn and what imports cost.'],
+  ['Government and regulation', /\b(government|govt|budget|gst|tax|sebi|ministry|minister|policy|regulat\w*|cabinet|pli)\b/i, 'Policy and rule changes alter costs, demand or competition for the sectors they touch.'],
+  ['Geopolitics', /\b(war|conflict|sanctions?|missile|attack|tensions?|ceasefire|geopolitic\w*)\b/i, 'Conflicts and sanctions raise uncertainty and often push oil and gold up and shares down.'],
+  ['AI and technology spending', /\b(ai|artificial intelligence|chips?|semiconductors?|nvidia|cloud|data cent(er|re)s?)\b/i, 'Spending on AI and chips drives technology shares worldwide and affects IT services demand.'],
+];
+// Sector-specific drivers to look for in that sector's headlines.
+const SECTOR_NOTES = {
+  Banking: 'Banks move with interest rates, loan growth, deposit costs and bad-loan levels.',
+  IT: 'IT services earn mostly in dollars from US and European clients, so they follow overseas tech spending and the rupee.',
+  Realty: 'Property developers track home-loan rates, housing demand and approvals.',
+  Automobile: 'Car and bike makers follow monthly sales, fuel and metal costs, and loan rates.',
+  'Pharma & Healthcare': 'Drug makers depend on US approvals and pricing, plus exports and the rupee.',
+  'Metals & Mining': 'Metal companies follow global prices, China’s demand, and import duties.',
+  'Oil & Gas': 'Oil companies follow crude prices and government fuel-pricing decisions.',
+  FMCG: 'Consumer goods makers follow rural demand, raw-material costs and inflation.',
+  Power: 'Power companies follow electricity demand, coal supply and renewable-energy policy.',
+  'Financial Services': 'Lenders, insurers and brokers follow rates, credit growth and market activity.',
+  'Capital Goods': 'Engineering firms follow government and private investment spending.',
+  'Cement & Construction': 'Cement and builders follow infrastructure spending, housing and fuel costs.',
+  Telecom: 'Telecom firms follow tariff changes, subscriber growth and spectrum costs.',
+};
+const SECTORS = ['Banking', 'IT', 'Realty', 'Automobile', 'Pharma & Healthcare', 'Metals & Mining', 'Oil & Gas', 'FMCG', 'Power', 'Financial Services', 'Capital Goods', 'Telecom'];
+
+// rx: headlines about that market itself (used for the headline list); scope: wider news used to find themes.
+const REGIONS = [
+  { name: 'India', quotes: ['^BSESN', '^NSEI', '^NSEBANK'], rx: /\b(sensex|nifty|dalal street|d-street|indian (shares|stocks|markets|equities)|stock market|share market|market (today|outlook|wrap|close)|stock markets?)\b/i,
+    scope: x => x.r === 'India' && (x.tags || []).some(t => t === 'Markets' || t === 'Economy' || t === 'Policy & Govt') },
+  { name: 'United States', quotes: ['^GSPC', '^IXIC'], rx: /\b(wall street|s&p( 500)?|nasdaq|dow|u\.?s\.? (stocks|shares|markets))\b/i, scope: x => /\b(wall street|s&p|nasdaq|dow|u\.?s\.?|fed|treasur(y|ies)|american|trump)\b/i.test(x.t) },
+  { name: 'Europe', quotes: ['^FTSE', '^GDAXI'], rx: /\b(ftse|dax|cac|stoxx|european (shares|stocks|markets))\b/i, scope: x => /\b(europe\w*|ftse|dax|cac|stoxx|ecb|uk|britain|british|germany|german|france|french)\b/i.test(x.t) },
+  { name: 'Asia', quotes: ['^N225', '^HSI'], rx: /\b(nikkei|hang seng|kospi|asian (shares|stocks|markets)|shanghai composite)\b/i, scope: x => /\b(asia\w*|japan\w*|nikkei|china|chinese|hang seng|hong kong|korea\w*|kospi|taiwan)\b/i.test(x.t) },
+  { name: 'Commodities', quotes: ['GC=F', 'SI=F', 'BZ=F'], rx: /\b(gold|silver|crude|brent|oil prices?|copper)\b/i, scope: x => (x.tags || []).includes('Commodities') },
+];
+const MOVE = /\b(fall|falls|fell|drop|drops|dropped|slump|slip|slips|slide|sink|tumble|plunge|crash|decline|lower|losses?|rise|rises|rose|gain|gains|jump|jumps|surge|rally|rallies|climb|higher|record|rebound|recover|extend|snap|drag|weigh|lift|boost)\w*\b/i;
+
+function themesOf(items) {
+  // Broad themes (policy, results) match many headlines, so they count for less when ranking.
+  const weight = { 'Government and regulation': 0.4, 'Company results': 0.6 };
+  const counts = THEMES.map(([name, rx, why]) => ({ name, why, n: items.filter(x => rx.test(x.t)).length })).filter(t => t.n > 0);
+  return counts.sort((a, b) => b.n * (weight[b.name] || 1) - a.n * (weight[a.name] || 1)).slice(0, 3);
+}
+function topHeadlines(items, n) {
+  // Prefer headlines that describe a move ("falls", "rallies"…), newest first.
+  return items.slice().sort((a, b) => (MOVE.test(b.t) - MOVE.test(a.t)) || b.ts - a.ts).slice(0, n);
+}
+const link = x => `<li><a href="${esc(/^https?:\/\//.test(x.u) ? x.u : '#')}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a> <span class="na">${esc(x.s)}</span></li>`;
+const themeList = ts => ts.length ? `<ul class="themes">${ts.map(t => `<li><b>${esc(t.name)}</b> <span class="na">(${t.n} headline${t.n > 1 ? 's' : ''})</span> — ${esc(t.why)}</li>`).join('')}</ul>` : '';
+
+function regionCard(r, N, recent, india) {
+  const q = r.quotes.map(s => N.quotes.find(x => x.sym === s)).filter(Boolean);
+  if (!q.length) return '';
+  const avg = q.reduce((a, x) => a + (x.chg || 0), 0) / q.length;
+  const scope = recent.filter(r.scope), items = recent.filter(x => r.rx.test(x.t));
+  const head = r.name === 'Commodities'
+    ? `Commodities: ${q.map(x => `${esc(x.name)} <b class="${cls(x.chg)}">${pct(x.chg)}</b>`).join(', ')}.`
+    : `${esc(r.name)} markets are <b class="${cls(avg)}">${word(avg)}</b>: ${q.map(x => `${esc(x.name)} <b class="${cls(x.chg)}">${pct(x.chg)}</b>`).join(', ')}.`;
+  const extra = r.name === 'India' && india ? `<p>${india}</p>` : '';
+  const ts = themesOf(scope), hl = topHeadlines(items.length ? items : scope.filter(x => MOVE.test(x.t)), 3);
+  return `<article class="sumcard"><h3>${esc(r.name)}</h3><p>${head}</p>${extra}
+    ${ts.length ? `<p class="sub">What today's news is about:</p>${themeList(ts)}` : '<p class="na">No specific market headlines for this region in the last day.</p>'}
+    ${hl.length ? `<p class="sub">Headlines:</p><ul class="hl">${hl.map(link).join('')}</ul>` : ''}</article>`;
+}
+
+function sectorBlock(S, recent) {
+  if (!S) return '';
+  const i1 = S.periods.indexOf('1D'), i5 = S.periods.indexOf('1W');
+  const big = S.rows.filter(r => r[3] === 'A' || r[3] === 'B');
+  const med = a => { a = a.filter(v => v != null).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
+  const rows = SECTORS.map(sec => {
+    const rs = big.filter(r => r[4] === sec); if (rs.length < 3) return null;
+    const d = med(rs.map(r => r[8][i1])), w = med(rs.map(r => r[8][i5]));
+    const items = recent.filter(x => (x.sec || []).includes(sec));
+    return { sec, n: rs.length, d, w, items, ts: themesOf(items).slice(0, 2), hl: topHeadlines(items, 2) };
+  }).filter(Boolean).sort((a, b) => (b.d ?? -99) - (a.d ?? -99));
+  return `<div class="secsum"><h3>Indian sectors: how they moved and why</h3>
+    <p class="na">Median move of BSE group A and B companies in each sector (end of day, ${esc(S.asOf)}), with what the sector's headlines are about.</p>
+    ${rows.map(s => `<details class="secrow" ${Math.abs(s.d ?? 0) >= 1 ? 'open' : ''}><summary><span class="lab"><b>${esc(s.sec)}</b> is ${word(s.d)} today <span class="na">(${s.n} companies)</span></span>
+      <span class="v"><b class="${cls(s.d)}">${pct(s.d)}</b> <span class="na">1W</span> <span class="${cls(s.w)}">${pct(s.w)}</span></span></summary>
+      <p>${esc(SECTOR_NOTES[s.sec] || '')}</p>
+      ${s.ts.length ? `<p class="sub">In the news:</p>${themeList(s.ts)}` : '<p class="na">No sector-specific headlines in the last day.</p>'}
+      ${s.hl.length ? `<ul class="hl">${s.hl.map(link).join('')}</ul>` : ''}</details>`).join('')}</div>`;
+}
+
+async function render(target, scope) {
+  const el = $(target); if (!el) return;
+  const N = await window.MFN?.load(); if (!N) { el.innerHTML = ''; return; }
+  const S = await window.MFS?.load().catch(() => null);
+  const recent = N.items.filter(x => Date.now() - x.ts < 30 * 3600e3); // roughly the last trading day
+  let india = '';
+  if (S) {
+    const i1 = S.periods.indexOf('1D'), a = S.rows.filter(r => r[3] === 'A' && r[8][i1] != null), up = a.filter(r => r[8][i1] > 0).length;
+    if (a.length) india = `Breadth: <b>${Math.round(up / a.length * 100)}%</b> of the ${a.length} large, most-traded (group A) stocks rose at the last close.`;
+  }
+  const regions = scope === 'india' ? REGIONS.slice(0, 1) : REGIONS;
+  el.innerHTML = `<div class="sumhead"><h2>Why markets moved</h2><p class="meta">Prices update every 15 minutes (delayed); themes and headlines come from the last day's news from the sources listed on the News tab. This summary shows what moved and what the news says; it is not advice.</p></div>
+    <div class="sumgrid">${regions.map(r => regionCard(r, N, recent, india)).join('')}</div>
+    ${sectorBlock(S, recent)}`;
+}
+
+window.addEventListener('mf:view', e => {
+  if (e.detail === 'news') render('sumNews', 'all');
+  if (e.detail === 'stocks') render('sumStk', 'india');
+});
+}

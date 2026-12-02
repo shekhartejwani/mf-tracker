@@ -24,3 +24,22 @@ td.tv{color:var(--mute)}
 .news.compact .ni{padding:8px 0}.news.compact .nt{font-size:15px}
 .nlist{padding-top:0}
 @media (max-width:760px){.sfilters{grid-template-columns:repeat(2,minmax(0,1fr))}.nbar select{flex:1 1 140px}.nt{font-size:16px}}
+
+/* ---------- why markets moved ---------- */
+.sumwrap{padding-top:8px}
+.sumhead h2{font-size:22px}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:12px}
+.sumcard{border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:4px;padding:14px 16px;background:var(--bg)}
+.sumcard h3,.secsum h3{margin:0 0 6px;font-size:18px}
+.sumcard p,.secrow p{margin:6px 0;font-size:15px}
+.sub{font-weight:700;font-size:13px!important;color:var(--mute);margin-top:10px!important}
+.themes,.hl{margin:4px 0 0;padding-left:18px;font-size:14px;display:grid;gap:5px}
+.hl a{text-decoration:none;font-weight:600}.hl a:hover{text-decoration:underline}
+.secsum{margin-top:20px;border-top:2px solid var(--ink);padding-top:12px}
+.secrow{border-bottom:1px solid var(--line)}
+.secrow summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;cursor:pointer;list-style:none}
+.secrow summary::-webkit-details-marker{display:none}
+.secrow summary .lab::before{content:"▸";display:inline-block;width:16px;color:var(--mute);transition:transform .15s}
+.secrow[open] summary .lab::before{transform:rotate(90deg)}
+.secrow .v{white-space:nowrap;font-variant-numeric:tabular-nums}
+.secrow > p,.secrow > ul{margin-left:20px}
