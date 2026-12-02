@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India MF Tracker</title>
+<meta name="description" content="Track returns of every Indian mutual fund across 1 day to 10 years, plan investments and build fund baskets, from AMFI's official daily NAVs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top band">
+  <div class="brand">
+    <h1>Every Indian fund and world market, <span class="nw">every horizon</span></h1>
+    <p class="meta" id="meta">Loading the latest NAVs from AMFI…</p>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#performance" data-v="performance">Performance</a>
+    <a href="#plan" data-v="plan">Plan</a>
+    <a href="#global" data-v="global">Global</a>
+    <a href="#baskets" data-v="baskets">Baskets <span id="bCount"></span></a>
+  </nav>
+  <nav class="periods" id="periods" aria-label="Return period"></nav>
+</header>
+
+<main>
+<div id="vPerf" class="view">
+  <section class="band stats" id="stats" aria-live="polite"></section>
+
+  <section class="band charts">
+    <div class="panel">
+      <div class="panel-h">
+        <h2 id="moversTitle">Top performers</h2>
+        <div class="seg" role="group" aria-label="Show gainers or losers">
+          <button data-mv="top" class="on">Gainers</button><button data-mv="bottom">Losers</button>
+        </div>
+      </div>
+      <div id="movers" class="bars"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2 id="catTitle">Median return by category</h2></div>
+      <div id="cats" class="bars cats"></div>
+    </div>
+  </section>
+
+  <section class="band filters" aria-label="Filters">
+    <label class="search"><span>Search</span><input id="q" type="search" placeholder="Fund name, AMC or scheme code" autocomplete="off"></label>
+    <label><span>Fund house</span><select id="fAmc"></select></label>
+    <label><span>Asset class</span><select id="fGroup"></select></label>
+    <label><span>Category</span><select id="fSub"></select></label>
+    <label><span>Plan</span><select id="fPlan"><option value="">All</option><option>Direct</option><option>Regular</option></select></label>
+    <label><span>Option</span><select id="fOpt"><option value="">All</option><option>Growth</option><option>IDCW</option></select></label>
+    <label><span>Structure</span><select id="fType"><option value="">All</option><option selected>Open Ended</option><option>Close Ended</option><option>Interval</option></select></label>
+    <label><span>Sort</span><select id="sort">
+      <option value="desc">Highest return</option><option value="asc">Lowest return</option>
+      <option value="name">Name A–Z</option><option value="nav">Highest NAV</option></select></label>
+    <button id="reset" class="ghost">Reset</button>
+  </section>
+
+  <section class="band list">
+    <p class="count" id="count"></p>
+    <div class="tablewrap">
+      <table id="tbl" class="cards">
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <button id="more" class="ghost wide" hidden>Show more</button>
+  </section>
+</div>
+
+<div id="vPlan" class="view" hidden>
+  <section class="band plan">
+    <form class="planin" id="planForm" autocomplete="off">
+      <h2>Plan your investment</h2>
+      <label><span>Monthly SIP (₹)</span><input id="pSip" type="number" inputmode="numeric" min="0" step="500" value="10000"></label>
+      <label><span>One-time amount (₹)</span><input id="pLump" type="number" inputmode="numeric" min="0" step="1000" value="0"></label>
+      <label><span>Invest for <b id="pYearsO">10 years</b></span><input id="pYears" type="range" min="1" max="30" value="10"></label>
+      <fieldset><legend>How much ups and downs can you take?</legend>
+        <div class="seg risk" id="pRisk" role="group">
+          <button type="button" data-r="1">Very low</button><button type="button" data-r="2">Low</button><button type="button" data-r="3" class="on">Moderate</button><button type="button" data-r="4">High</button><button type="button" data-r="5">Very high</button>
+        </div>
+        <p class="meta" id="pRiskNote"></p>
+      </fieldset>
+      <label><span>Target amount, optional (₹)</span><input id="pGoal" type="number" inputmode="numeric" min="0" step="10000" placeholder="e.g. 2500000"></label>
+    </form>
+    <div class="planout">
+      <div class="result" id="pResult"></div>
+      <div class="fig" id="pFig"><svg id="pSvg" role="img" aria-label="Projected value over time"></svg><div class="tip" id="pTip" hidden></div></div>
+      <div class="panel-h mixh"><h2>Suggested mix</h2><button class="ghost" id="pMake">Turn this into a basket</button></div>
+      <div class="mixbar" id="pMixBar"></div>
+      <div id="pMix"></div>
+    </div>
+  </section>
+  <p class="band note">How this works: the mix follows common asset-allocation rules (more equity for longer horizons and higher risk; short horizons stay mostly in debt). Expected returns are the median past 5-year annual return of Direct Growth funds in each category, from AMFI data. Past returns are not a promise. The range shows outcomes 3% a year lower and higher. This is an educational tool, not investment advice.</p>
+</div>
+
+
+<div id="vGlob" class="view" hidden>
+  <section class="band gtop">
+    <div>
+      <h2 class="gh">World stock markets</h2>
+      <p class="meta" id="gMeta">Loading world markets…</p>
+    </div>
+    <div class="gctl">
+      <div class="seg" id="gCur" role="group" aria-label="Currency"><button data-c="inr" class="on">In ₹ rupees</button><button data-c="local">In local currency</button></div>
+      <div class="seg" id="gKind" role="group" aria-label="Show"><button data-k="index" class="on">Indices</button><button data-k="etf">Country ETFs</button></div>
+    </div>
+  </section>
+  <nav class="periods gper" id="gPer" aria-label="Return period"></nav>
+  <section class="band charts gcharts">
+    <div class="panel"><div class="panel-h"><h2 id="gBarTitle">Ranked by return</h2></div><div id="gBars" class="bars"></div></div>
+    <div class="panel">
+      <div class="panel-h"><h2>Invest from India</h2></div>
+      <p class="meta gnote">Two common routes for Indian residents: (1) Indian mutual funds that invest abroad, listed by country below (some have paused new investments because of SEBI's industry-wide overseas limit, so check with the fund house); (2) the RBI's Liberalised Remittance Scheme, which lets you send up to US$250,000 a year abroad, for example to buy US-listed ETFs through an international broker.</p>
+      <div id="gIndia" class="bars"></div>
+    </div>
+  </section>
+  <section class="band list">
+    <div class="seg greg" id="gReg" role="group" aria-label="Region"></div>
+    <div class="tablewrap"><table class="gtab cards"><thead><tr id="gHead"></tr></thead><tbody id="gBody"></tbody></table></div>
+    <p class="meta" id="gSrc"></p>
+  </section>
+</div>
+
+<div id="vBask" class="view" hidden>
+  <section class="band bask">
+    <aside class="blist">
+      <h2>Your baskets</h2>
+      <div id="bList"></div>
+      <button class="ghost wide0" id="bNew">+ New basket</button>
+      <p class="meta">Baskets are saved in this browser. Use “Copy share link” to send one to someone.</p>
+    </aside>
+    <div class="bed" id="bEd"></div>
+  </section>
+</div>
+</main>
+
+<footer class="band foot">
+  <p><b>Data:</b> Net asset values come from the <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">Association of Mutual Funds in India (AMFI)</a>, refreshed automatically every day. Fund charts load full daily history live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data. World markets: closing prices and exchange rates from Yahoo Finance (an unofficial free feed), refreshed daily.</p>
+  <p>Returns up to 1 year are absolute; 3, 5 and 10 year returns are annualised (CAGR). A fund shows “–” for periods older than the fund. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. Nothing on this site is investment advice.</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="dlg">
+    <div class="dlg-h">
+      <div><h2 id="dName"></h2><p class="meta" id="dSub"></p></div>
+      <button class="x" id="dClose" aria-label="Close">×</button>
+    </div>
+    <div class="dlg-nav">
+      <div><span class="big" id="dNav"></span><span class="meta" id="dNavDate"></span></div>
+      <div class="seg" id="dRanges" role="group" aria-label="Chart range"></div>
+    </div>
+    <div class="fig" id="dFig"><svg id="dSvg" role="img" aria-label="NAV history chart"></svg><div class="tip" id="dTip" hidden></div></div>
+    <p class="meta" id="dChartNote"></p>
+    <div class="addb"><label><span>Add to basket</span><select id="dBasket"></select></label><button class="ghost" id="dAdd">Add</button><span class="meta" id="dAddMsg" aria-live="polite"></span></div>
+    <table class="rtab"><thead><tr><th>Period</th><th class="n">From NAV</th><th class="n">On</th><th class="n">Return</th></tr></thead><tbody id="dRet"></tbody></table>
+  </div>
+</dialog>
+
+<dialog id="gdlg" aria-labelledby="gName">
+  <div class="dlg">
+    <div class="dlg-h"><div><h2 id="gName"></h2><p class="meta" id="gSub"></p></div><button class="x" id="gClose" aria-label="Close">×</button></div>
+    <div class="dlg-nav">
+      <div><span class="big" id="gLast"></span><span class="meta" id="gLastNote"></span></div>
+      <div class="seg" id="gRanges" role="group" aria-label="Chart range"></div>
+    </div>
+    <div class="fig" id="gFig"><svg id="gSvg" role="img" aria-label="Price history chart"></svg><div class="tip" id="gTip" hidden></div></div>
+    <table class="rtab"><thead><tr><th>Period</th><th class="n">Local currency</th><th class="n">In ₹</th></tr></thead><tbody id="gRet"></tbody></table>
+    <h3 class="gfh" id="gFundsH"></h3>
+    <div id="gFunds" class="bars"></div>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+<script src="tools.js"></script>
+<script src="global.js"></script>
+</body>
+</html>
