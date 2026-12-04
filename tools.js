@@ -54,9 +54,23 @@ const SLOTS = {
   liquid: { name: 'Liquid', asset: 'Debt', pick: f => f.sub === 'Liquid Fund' },
   corp:   { name: 'Corporate bond', asset: 'Debt', pick: f => f.sub === 'Corporate Bond Fund' },
   psu:    { name: 'Banking & PSU debt', asset: 'Debt', pick: f => f.sub === 'Banking and PSU Fund' },
-  gold:   { name: 'Gold', asset: 'Gold', pick: f => /gold/i.test(f.name) && (f.sub === 'Domestic FoF' || f.group === 'Index Fund') && !/silver|multi|equity|mining|world|etf/i.test(f.name) }, // non-ETF so no demat account is needed
+  gold:   { name: 'Gold', asset: 'Gold', pick: f => /gold/i.test(f.name) && (f.sub === 'Domestic FoF' || f.group === 'Index Fund') && !/silver|multi|equity|mining|world/i.test(f.name) }, // funds and funds of funds (not ETFs) so no demat account is needed
+  // Extra categories a visitor can add to the mix (not used in the automatic suggestion).
+  lmid:   { name: 'Large & mid cap', asset: 'Equity', extra: 1, pick: f => f.sub === 'Large & Mid Cap Fund' },
+  multi:  { name: 'Multi cap', asset: 'Equity', extra: 1, pick: f => f.sub === 'Multi Cap Fund' },
+  value:  { name: 'Value / contra', asset: 'Equity', extra: 1, pick: f => f.sub === 'Value Fund' || f.sub === 'Contra Fund' },
+  elss:   { name: 'Tax saver (ELSS)', asset: 'Equity', extra: 1, note: 'Money is locked in for 3 years; qualifies for tax deduction only under the old tax regime.', pick: f => f.sub === 'ELSS' },
+  intl:   { name: 'International shares', asset: 'Global', extra: 1, note: 'Invests abroad through fund of funds; some may pause new money because of overseas investment limits.', pick: f => f.sub === 'Overseas FoF' && !/gold|silver|mining|commodit|bond|treasury|debt/i.test(f.name) },
+  aggr:   { name: 'Aggressive hybrid', asset: 'Hybrid', extra: 1, pick: f => f.sub === 'Aggressive Hybrid Fund' },
+  masset: { name: 'Multi-asset', asset: 'Hybrid', extra: 1, pick: f => f.sub === 'Multi Asset Allocation' },
+  arb:    { name: 'Arbitrage', asset: 'Hybrid', extra: 1, note: 'Low-risk, debt-like returns; taxed like equity when held over a year.', pick: f => f.sub === 'Arbitrage Fund' },
+  money:  { name: 'Money market', asset: 'Debt', extra: 1, pick: f => f.sub === 'Money Market Fund' },
+  short:  { name: 'Short duration debt', asset: 'Debt', extra: 1, pick: f => f.sub === 'Short Term Fund' || f.sub === 'Short Duration Fund' },
+  gilt:   { name: 'Government bonds (gilt)', asset: 'Debt', extra: 1, note: 'No credit risk, but prices move a lot when interest rates change.', pick: f => f.sub === 'Gilt Fund' || f.sub === '10-year Constant Maturity Gilt Fund' },
+  silver: { name: 'Silver', asset: 'Silver', extra: 1, note: 'Prices swing more than gold.', pick: f => /silver/i.test(f.name) && (f.sub === 'Domestic FoF' || f.group === 'Index Fund') && !/gold|multi|equity/i.test(f.name) },
 };
-const ASSET_COL = { Equity: '#1f5fbf', Hybrid: '#7a4cc2', Debt: '#0a8a7a', Gold: '#c99400' };
+const ASSET_COL = { Equity: '#1f5fbf', Global: '#3b8fd9', Hybrid: '#7a4cc2', Debt: '#0a8a7a', Gold: '#c99400', Silver: '#8a94a6' };
+const ASSET_ORDER = ['Equity', 'Global', 'Hybrid', 'Debt', 'Gold', 'Silver'];
 const RISK_NOTE = {
   1: 'Capital safety first. Mostly debt; equity kept small.',
   2: 'Steady growth with limited falls.',
@@ -66,13 +80,11 @@ const RISK_NOTE = {
 };
 
 const autoGold = (risk, years) => years < 3 ? 0 : risk <= 3 ? 10 : 5;
-function allocate(risk, years, goldPref = 'auto') {
-  const eqByRisk = [20, 35, 55, 70, 85][risk - 1];
-  const eqCap = years <= 1 ? 0 : years <= 3 ? 20 : years <= 5 ? 50 : years <= 7 ? 70 : 90;
-  let eq = Math.min(eqByRisk, eqCap);
-  // Gold: the suggested share, or exactly what the visitor chose (taken from debt first, then equity).
-  let gold = goldPref === 'auto' || goldPref == null ? autoGold(risk, years) : +goldPref;
-  let hyb = risk >= 2 && risk <= 3 && years >= 3 ? 10 : 0;
+const eqTarget = (risk, years) => Math.min([20, 35, 55, 70, 85][risk - 1], years <= 1 ? 0 : years <= 3 ? 20 : years <= 5 ? 50 : years <= 7 ? 70 : 90);
+function allocate(risk, years) {
+  let eq = eqTarget(risk, years);
+  const gold = autoGold(risk, years);
+  const hyb = risk >= 2 && risk <= 3 && years >= 3 ? 10 : 0;
   let debt = 100 - eq - gold - hyb;
   if (debt < 0) { eq += debt; debt = 0; }
   const split = { 1: { large: 70, flexi: 30 }, 2: { large: 70, flexi: 30 }, 3: { large: 40, flexi: 35, mid: 25 }, 4: { large: 30, flexi: 30, mid: 25, small: 15 }, 5: { large: 20, flexi: 30, mid: 25, small: 25 } }[risk];
@@ -122,9 +134,62 @@ function computeSlotStats() {
 }
 const chosen = k => { const s = slotStats[k]; return s?.opts?.find(o => o.f.code === plan.pick[k])?.f || s?.best; };
 
-const plan = { risk: 3, gold: 'auto', pick: {} };
+// plan.custom is null while the visitor uses the suggested mix; once they change anything it holds
+// { slotKey: weight% } and stays as they set it until they press "Back to suggested".
+const plan = { risk: 3, custom: null, pick: {} };
 function readPlan() {
-  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0), gold: plan.gold, pick: plan.pick };
+  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0), custom: plan.custom, pick: plan.pick };
+}
+const mixOf = p => p.custom ? Object.entries(p.custom).filter(([k, w]) => SLOTS[k] && w > 0).sort((a, b) => b[1] - a[1]) : allocate(p.risk, p.years);
+// Whole percentages that add up to exactly 100 (largest remainders get the leftover points).
+function to100(obj) {
+  const ks = Object.keys(obj), tot = ks.reduce((a, k) => a + obj[k], 0) || 1;
+  const raw = ks.map(k => [k, obj[k] * 100 / tot]), out = {};
+  raw.forEach(([k, v]) => out[k] = Math.floor(v));
+  let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
+  raw.sort((a, b) => (b[1] % 1) - (a[1] % 1)).forEach(([k]) => { if (left > 0) { out[k]++; left--; } });
+  return out;
+}
+// Set one category's share; the others grow or shrink in proportion so the total stays 100%.
+function setShare(k, v) {
+  const p = readPlan(), cur = Object.fromEntries(mixOf(p));
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  const others = Object.keys(cur).filter(x => x !== k);
+  if (!others.length) { plan.custom = { [k]: 100 }; return; }
+  if (v >= 100) { plan.custom = { [k]: 100 }; return; }
+  const rest = others.reduce((a, x) => a + cur[x], 0), out = { [k]: v };
+  others.forEach(x => out[x] = rest > 0 ? cur[x] * (100 - v) / rest : (100 - v) / others.length);
+  plan.custom = Object.fromEntries(Object.entries(to100(out)).filter(([, w]) => w > 0));
+}
+function removeSlot(k) {
+  const cur = Object.fromEntries(mixOf(readPlan())); delete cur[k];
+  if (Object.keys(cur).length) plan.custom = to100(cur);
+}
+function addSlot(k) {
+  const cur = Object.fromEntries(mixOf(readPlan()));
+  if (!Object.keys(cur).length) { plan.custom = { [k]: 100 }; return; }
+  plan.custom = cur; setShare(k, 10);
+}
+function renderMixEditor(p, mix) {
+  const w = Object.fromEntries(mix), lbl = ['Very low', 'Low', 'Moderate', 'High', 'Very high'][p.risk - 1];
+  const byA = {}; mix.forEach(([k, v]) => byA[SLOTS[k].asset] = (byA[SLOTS[k].asset] || 0) + v);
+  const eqNow = (byA.Equity || 0) + (byA.Global || 0), eqSug = eqTarget(p.risk, p.years);
+  const warn = [];
+  if (p.custom && eqNow > eqSug + 15) warn.push(`Your mix has ${eqNow}% in shares, more than the ${eqSug}% usually suggested for ${lbl.toLowerCase()} risk over ${p.years} years. Expect bigger falls along the way.`);
+  if (p.custom && p.years < 3 && ((byA.Gold || 0) + (byA.Silver || 0)) > 10) warn.push('Gold and silver prices can swing a lot over periods under 3 years.');
+  if (w.elss && p.years < 3) warn.push('Tax saver (ELSS) money is locked in for 3 years, longer than your plan.');
+  const row = k => `<div class="mrow"><span class="mname"><i class="dot" style="background:${ASSET_COL[SLOTS[k].asset]}"></i>${SLOTS[k].name}</span>
+      <span class="mstep"><button type="button" class="ms" data-k="${k}" data-d="-5" aria-label="Less ${SLOTS[k].name}">−</button><input type="number" class="mpct" data-k="${k}" min="0" max="100" step="1" value="${w[k]}" aria-label="${SLOTS[k].name} share %"><span class="pc">%</span><button type="button" class="ms" data-k="${k}" data-d="5" aria-label="More ${SLOTS[k].name}">+</button></span>
+      <button type="button" class="mx" data-rm="${k}" ${mix.length < 2 ? 'disabled' : ''} aria-label="Remove ${SLOTS[k].name}" title="Remove">×</button></div>`;
+  const groups = ASSET_ORDER.filter(a => byA[a]).map(a => `<div class="mgrp"><div class="mgh"><span>${a === 'Global' ? 'International' : a}</span><b>${byA[a]}%</b></div>${mix.filter(([k]) => SLOTS[k].asset === a).map(([k]) => row(k)).join('')}</div>`).join('');
+  const avail = Object.keys(SLOTS).filter(k => !w[k] && slotStats[k]?.n);
+  const addList = ASSET_ORDER.map(a => { const ks = avail.filter(k => SLOTS[k].asset === a); return ks.length ? `<div class="maddg"><span>${a === 'Global' ? 'International' : a}</span>${ks.map(k => `<button type="button" class="chip" data-add="${k}">+ ${SLOTS[k].name}</button>`).join('')}</div>` : ''; }).join('');
+  $('pEdit').innerHTML = `<div class="medit-h"><span>${p.custom ? '<b>Your own mix.</b> Change anything below.' : `<b>Suggested for ${lbl.toLowerCase()} risk, ${p.years} ${p.years === 1 ? 'year' : 'years'}.</b> Switch off, add or resize any part.`}</span>
+      ${p.custom ? '<button type="button" class="ghost sm" id="pReset">Back to suggested</button>' : ''}</div>
+    <div class="mgrid">${groups}</div>
+    ${avail.length ? `<details class="madd"><summary>+ Add another category</summary>${addList}</details>` : ''}
+    ${warn.map(t => `<p class="warn">${t}</p>`).join('')}`;
+  $('pMixTitle').textContent = p.custom ? 'Your mix' : 'Suggested mix';
 }
 function fv(sip, lump, rate, years) { // monthly SIP at start of month, compounding monthly
   const i = Math.pow(1 + rate, 1 / 12) - 1, n = Math.round(years * 12);
@@ -144,12 +209,8 @@ function renderPlan() {
   $('pYearsO').textContent = p.years + (p.years === 1 ? ' year' : ' years');
   document.querySelectorAll('#pRisk button').forEach(b => b.classList.toggle('on', +b.dataset.r === p.risk));
   $('pRiskNote').textContent = RISK_NOTE[p.risk];
-  document.querySelectorAll('#pGold button').forEach(b => b.classList.toggle('on', b.dataset.g === String(p.gold)));
-  const ag = autoGold(p.risk, p.years);
-  $('pGoldNote').textContent = p.gold === 'auto'
-    ? (ag ? `Suggested: ${ag}% in gold. Gold has often held up when shares fell and when the rupee weakened.` : `No gold suggested for ${p.years < 3 ? 'under 3 years: its price can swing a lot over short periods' : 'this plan'}. You can still add some.`)
-    : +p.gold === 0 ? 'No gold in this plan.' : `${p.gold}% in gold${p.years < 3 ? '. Note: gold can swing a lot over periods under 3 years.' : '.'}`;
-  const mix = allocate(p.risk, p.years, p.gold);
+  const mix = mixOf(p);
+  renderMixEditor(p, mix);
   const exp = mix.reduce((a, [k, w]) => a + w / 100 * (slotStats[k].exp ?? 6), 0) / 100;
   const lo = Math.max(exp - 0.03, 0), hi = exp + 0.03;
   const invested = p.sip * 12 * p.years + p.lump;
@@ -181,11 +242,12 @@ function renderPlan() {
   // mix
   const byAsset = {};
   mix.forEach(([k, w]) => byAsset[SLOTS[k].asset] = (byAsset[SLOTS[k].asset] || 0) + w);
-  $('pMixBar').innerHTML = Object.entries(byAsset).map(([a, w]) => `<span style="flex:${w};background:${ASSET_COL[a]}" title="${a} ${w}%">${w >= 9 ? `${a} ${w}%` : ''}</span>`).join('');
+  $('pMixBar').innerHTML = ASSET_ORDER.filter(a => byAsset[a]).map(a => [a, byAsset[a]]).map(([a, w]) => { const n = a === 'Global' ? 'International' : a; return `<span style="flex:${w};background:${ASSET_COL[a]}" title="${n} ${w}%">${w >= 9 ? `${w >= 18 ? n + ' ' : ''}${w}%` : ''}</span>`; }).join('');
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
   $('pMix').innerHTML = mix.map(([k, w]) => { const s = slotStats[k], ch = chosen(k), per = M.P[s.ix] || s.basis;
     return `<div class="slot"><div class="slot-h"><span><i class="dot" style="background:${ASSET_COL[SLOTS[k].asset]}"></i><b>${SLOTS[k].name}</b></span>
       <span class="slot-n"><b>${w}%</b> · ${rupee(p.sip * w / 100)}/month · past median ${s.exp == null ? '–' : s.exp.toFixed(1) + '% a year (' + s.basis + ')'}</span></div>
+      ${SLOTS[k].note ? `<p class="meta snote">${SLOTS[k].note}</p>` : ''}
       ${s.opts?.length ? `<p class="meta">Pick a fund for this part. ${s.n} funds in this category; these stand out:</p><div class="alts">${s.opts.map(o => { const f = o.f;
         return `<button type="button" class="alt${f === ch ? ' on' : ''}" data-slot="${k}" data-pick="${f.code}" aria-pressed="${f === ch}">
           <span class="tags">${o.tags.map(t => `<em>${t}</em>`).join('')}</span><b>${M.esc(M.shortName(f.name))}</b>
@@ -196,20 +258,37 @@ function renderPlan() {
 }
 
 function initPlan() {
-  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; plan.gold = p.gold ?? 'auto'; plan.pick = p.pick || {}; } } catch {}
+  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; plan.custom = p.custom && typeof p.custom === 'object' ? p.custom : null; plan.pick = p.pick || {}; } } catch {}
   $('planForm').addEventListener('input', renderPlan);
   $('planForm').addEventListener('submit', e => e.preventDefault());
   $('pRisk').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { plan.risk = +b.dataset.r; renderPlan(); } });
-  $('pGold').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { plan.gold = b.dataset.g === 'auto' ? 'auto' : +b.dataset.g; renderPlan(); } });
+  const ed = $('pEdit');
+  ed.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'pReset') plan.custom = null;
+    else if (t.dataset.rm) removeSlot(t.dataset.rm);
+    else if (t.dataset.add) addSlot(t.dataset.add);
+    else if (t.dataset.d) { const cur = Object.fromEntries(mixOf(readPlan())); if (!plan.custom) plan.custom = cur; setShare(t.dataset.k, (cur[t.dataset.k] || 0) + +t.dataset.d); }
+    else return;
+    const keepOpen = !!t.dataset.add;
+    renderPlan();
+    if (keepOpen) ed.querySelector('.madd')?.setAttribute('open', '');
+  });
+  ed.addEventListener('change', e => {
+    const i = e.target.closest('.mpct'); if (!i) return;
+    if (!plan.custom) plan.custom = Object.fromEntries(mixOf(readPlan()));
+    setShare(i.dataset.k, +i.value || 0); renderPlan();
+  });
+  ed.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.mpct')) { e.preventDefault(); e.target.blur(); } });
   $('pMix').addEventListener('click', e => {
     const v = e.target.closest('.view[data-code]'); if (v) { M.openFund(v.dataset.code); return; }
     const b = e.target.closest('[data-pick]'); if (b) { plan.pick[b.dataset.slot] = +b.dataset.pick; renderPlan(); }
   });
   $('pMake').addEventListener('click', () => {
     const p = readPlan();
-    const items = allocate(p.risk, p.years, p.gold).map(([k, w]) => chosen(k) ? { code: chosen(k).code, w } : null).filter(Boolean);
+    const items = mixOf(p).map(([k, w]) => chosen(k) ? { code: chosen(k).code, w } : null).filter(Boolean);
     const label = ['Very low', 'Low', 'Moderate', 'High', 'Very high'][p.risk - 1];
-    const b = newBasket(`${label} risk · ${p.years}y plan`, items);
+    const b = newBasket(p.custom ? `My ${p.years}y plan` : `${label} risk · ${p.years}y plan`, items);
     b.note = 'Pre-filled with the fund you picked in each category of your plan. Swap any fund you prefer.';
     saveBaskets(); location.hash = '#baskets'; selectBasket(b.id);
   });

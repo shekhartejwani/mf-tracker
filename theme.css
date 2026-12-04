@@ -243,3 +243,27 @@ dialog::backdrop{background:rgba(11,31,68,.45);backdrop-filter:blur(2px)}
 @keyframes tagflash{0%{background:#f59e0b;color:#fff}100%{}}
 .alt .view{position:absolute;left:12px;bottom:7px;font-size:12px;font-weight:700;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.alt .tags em:first-child{animation:none}}
+/* ---------- planner: editable mix ---------- */
+.medit{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;margin:10px 0 14px}
+.medit-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 18px}
+.mgh{display:flex;justify-content:space-between;font:900 12px Lato,Roboto,Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:8px 0 4px;border-bottom:1px solid var(--line)}
+.mgh b{color:var(--ink)}
+.mrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.mname{flex:1;min-width:0;font-size:14px;font-weight:700}
+.mstep{display:flex;align-items:center;gap:2px}
+.mstep .pc{font-size:13px;color:var(--mute);margin-right:2px}
+.ms,.mx{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:900 17px/1 Lato,Roboto,Arial,Helvetica,sans-serif;cursor:pointer}
+.ms:hover,.mx:hover{border-color:var(--accent)}
+.mx{background:transparent;color:var(--mute)}
+.mx:hover{color:var(--down,#c0392b)}
+.mx:disabled{opacity:.3;cursor:default}
+.mpct{width:50px;height:32px;text-align:right;font:700 15px Lato,Roboto,Arial,Helvetica,sans-serif;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--bg);color:var(--ink);-moz-appearance:textfield}
+.mpct::-webkit-inner-spin-button,.mpct::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.madd{margin-top:10px}
+.madd summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14px;padding:4px 0}
+.maddg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.maddg>span{font:900 11px Lato,Roboto,Arial,Helvetica,sans-serif;text-transform:uppercase;color:var(--mute);width:100%}
+.maddg .chip{font-size:13px;padding:6px 11px;box-shadow:none}
+.medit .warn{margin:8px 0 0;font-size:13.5px;background:light-dark(#fff4d6,#3a2c10);color:light-dark(#6b4500,#fbd38d);border-radius:8px;padding:7px 10px}
+.slot .snote{margin:4px 0 0;font-size:12.5px}
