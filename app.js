@@ -119,7 +119,7 @@ async function load() {
 }
 
 // ---------- views (#performance, #stocks, #global, #commodities, #news, #plan, #baskets) ----------
-const VIEWS = { home: 'vHome', performance: 'vPerf', stocks: 'vStk', global: 'vGlob', commodities: 'vGlob', news: 'vNews', plan: 'vPlan', calc: 'vCalc', watch: 'vWatch', portfolio: 'vPort', baskets: 'vBask' };
+const VIEWS = { home: 'vHome', performance: 'vPerf', stocks: 'vStk', global: 'vGlob', commodities: 'vGlob', news: 'vNews', plan: 'vPlan', calc: 'vCalc', watch: 'vWatch', portfolio: 'vPort', baskets: 'vBask', guide: 'vGuide' };
 function route() {
   const v = (location.hash || '#home').slice(1).split('?')[0];
   const view = VIEWS[v] ? v : 'home';

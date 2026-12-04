@@ -43,7 +43,7 @@ window.MF_NEWS_EMBEDDED = ${await json('news.json')};
 ${site !== '/' ? `window.MF_BASE = ${JSON.stringify(site)};
 window.MF_LIVE_NEWS_URL = ${JSON.stringify(liveNews)};` : ''}
 </script>`;
-for (const f of ['app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js', 'home.js', 'calc.js']) {
+for (const f of ['app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js', 'home.js', 'calc.js', 'guide.js']) {
   const code = safe(await read(f));
   html = html.replace(`<script src="${f}"></script>`, () => (f === 'app.js' ? boot + '\n' : '') + `<script>\n${code}\n</script>`); // function form: no $-pattern surprises
 }

@@ -35,6 +35,7 @@
       <input id="gq" type="search" placeholder="Search any fund, stock or index" autocomplete="off" aria-label="Search funds, stocks and indices" aria-controls="gres">
       <div id="gres" class="gres" role="listbox" hidden></div>
     </div>
+    <a class="guideb" href="#guide" title="How to use this app"><span aria-hidden="true">📘</span> Guide</a>
     <button class="installb" id="installBtn" hidden>Install app</button>
   </div>
   <div class="tickwrap" id="tickwrap" hidden><span class="livedot" id="liveDot" title="Prices refresh automatically">Live</span><div class="tickvp"><div class="ticker" id="ticker" aria-label="Market prices"></div></div></div>
@@ -47,12 +48,14 @@
     <a href="#news" data-v="news">News</a>
     <a href="#plan" data-v="plan" data-grp="plan calc">Plan &amp; calculators</a>
     <a href="#watch" data-v="watch" data-grp="watch portfolio baskets">My money <span id="bCount"></span></a>
+    <a href="#guide" data-v="guide" class="tguide">How to use</a>
   </nav>
   <nav class="subnav" id="subnav" aria-label="Sub-sections" hidden></nav>
   <nav class="periods" id="periods" aria-label="Return period"></nav>
 </header>
 
 <main>
+<div id="vGuide" class="view guidev" hidden></div>
 <div id="vHome" class="view" hidden>
   <section class="band hhead">
     <div><h2 class="pageh">Markets today</h2><p class="meta" id="hMeta">Loading prices…</p></div>
@@ -347,6 +350,7 @@
 <script src="news.js"></script>
 <script src="home.js"></script>
 <script src="calc.js"></script>
+<script src="guide.js"></script>
 <script src="cas.js"></script>
 </body>
 </html>
