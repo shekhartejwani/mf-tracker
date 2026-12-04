@@ -120,7 +120,7 @@ function computeSlotStats() {
     const by = fn => cand.slice().sort(fn)[0];
     const medRet = M.median(cand.map(f => f.ret[ix]).sort((a, b) => a - b));
     const picks = [
-      ['Best overall', by((a, b) => score(b) - score(a))],
+      ['Top scored', by((a, b) => score(b) - score(a))],
       ['Highest return', by((a, b) => b.ret[ix] - a.ret[ix])],
       ['Best risk-adjusted', by((a, b) => (b.risk?.[1] ?? -9) - (a.risk?.[1] ?? -9))],
       ['Lowest cost', cand.filter(f => f.ter != null && f.ret[ix] >= (medRet ?? -99)).sort((a, b) => a.ter - b.ter)[0]],
@@ -253,7 +253,7 @@ function renderPlan() {
           <span class="tags">${o.tags.map(t => `<em>${t}</em>`).join('')}</span><b>${M.esc(M.shortName(f.name))}</b>
           <span class="am">${per} ${pc(f.ret[s.ix])} a year${f.ter != null ? ' · cost ' + f.ter.toFixed(2) + '%' : ''}${f.risk?.[1] != null ? ' · Sharpe ' + f.risk[1].toFixed(2) : ''}${f.aum ? ' · ₹' + Math.round(f.aum).toLocaleString('en-IN') + ' Cr' : ''}</span>
           <span class="view" data-code="${f.code}">Details ›</span></button>`; }).join('')}</div>` : '<p class="meta">No fund with enough history in this category yet.</p>'}</div>`; }).join('')
-    + '<p class="meta">Past returns are not a promise. "Best overall" balances past return, return for the risk taken and cost. Tap a fund to choose it; "Details" opens its full page.</p>';
+    + '<p class="meta">Past returns are not a promise. "Top scored" is a mechanical score of past return, return for the risk taken and cost (<a href="about.html">how</a>), not a recommendation. Tap a fund to choose it; "Details" opens its full page.</p>';
   try { localStorage.setItem('mft:plan', JSON.stringify(p)); } catch {}
 }
 

@@ -323,18 +323,21 @@ async function renderPort() {
   if (needS) await window.MFS.load().catch(() => null);
   const srows = needS ? new Map(window.MFS.rows().map(r => [r.code, r])) : new Map();
   const i1 = M.P.indexOf('1D'), now = Date.now();
-  let inv = 0, val = 0, day = 0; const flows = [], alloc = {};
+  let inv = 0, val = 0, day = 0, xval = 0; const flows = [], alloc = {};
   const rows = port.map(p => {
     let name, sub, price, d1, value, grp;
     if (p.t === 'f') { const f = M.byCode.get(p.code); if (!f) return { p, missing: true }; name = M.shortName(f.name); sub = `${f.sub} · ${f.plan} · ${f.opt} · ${p.units} units`; price = f.nav; d1 = f.ret[i1]; value = p.units * f.nav; grp = f.group; }
     else { const r = srows.get(p.code); if (!r) return { p, missing: true }; name = r.name; sub = `${r.tk} · ${p.qty} shares @ ₹${p.price}`; price = r.close; d1 = r.ret[0]; value = p.qty * r.close; grp = 'Stocks'; }
     const t = Date.parse(p.date + 'T00:00:00Z'), gain = value - p.amount;
     inv += p.amount; val += value; if (d1 != null) day += value - value / (1 + d1 / 100);
-    flows.push([t, -p.amount]); alloc[grp] = (alloc[grp] || 0) + value;
-    const x = xirr([[t, -p.amount], [now, value]]);
+    // Imported holdings keep each remaining purchase as [date, amount], so XIRR uses the real dates.
+    const cf = p.lots?.length ? p.lots.map(([d, a]) => [Date.parse(d + 'T00:00:00Z'), -a]) : [[t, -p.amount]];
+    // A holding whose purchase date is unknown (statement without transactions) is left out of XIRR.
+    if (!p.nodate) { flows.push(...cf); xval += value; } alloc[grp] = (alloc[grp] || 0) + value;
+    const x = p.nodate ? null : xirr([...cf, [now, value]]);
     return { p, name, sub, value, gain, gp: gain / p.amount * 100, x: (now - t) > 30 * 864e5 ? x : null, d1 };
   });
-  flows.push([now, val]);
+  flows.push([now, xval]);
   const X = xirr(flows), g = val - inv;
   $('pStats').innerHTML = `<div class="pstat"><span>Invested</span><b>${rupee(inv)}</b></div><div class="pstat"><span>Value today</span><b>${rupee(val)}</b></div>
     <div class="pstat"><span>Total gain</span><b class="${cls(g)}">${rupee(g)}</b><small class="${cls(g)}">${pct(g / inv * 100)}</small></div>
@@ -344,13 +347,15 @@ async function renderPort() {
   $('pList').innerHTML = `<div class="mixbar">${Object.entries(alloc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span style="flex:${v};background:${COL[k] || '#6b7280'}" title="${esc(k)} ${(v / val * 100).toFixed(0)}%">${v / val > .12 ? esc(k) + ' ' + (v / val * 100).toFixed(0) + '%' : ''}</span>`).join('')}</div>
     <div class="tablewrap"><table class="wtab"><thead><tr><th>Holding</th><th class="n">Invested</th><th class="n">Value</th><th class="n">Gain</th><th class="n">XIRR</th><th class="n">Today</th><th></th></tr></thead><tbody>
     ${rows.map(r => r.missing ? `<tr><td colspan="6" class="meta">A holding is no longer in the data (code ${r.p.code}).</td><td class="n"><button class="xb" data-prm="${r.p.id}">×</button></td></tr>` : `<tr>
-      <td><button class="link" data-open="${r.p.t}:${r.p.code}"><b>${esc(r.name)}</b></button><small>${esc(r.sub)} · bought ${M.dmy(r.p.date)}</small></td>
+      <td><button class="link" data-open="${r.p.t}:${r.p.code}"><b>${esc(r.name)}</b></button><small>${esc(r.sub)} · ${r.p.nodate ? 'purchase date not in statement' : r.p.lots?.length > 1 ? `${r.p.lots.length} purchases since ${M.dmy(r.p.date)}` : 'bought ' + M.dmy(r.p.date)}${r.p.src === 'cas' ? ' · from statement' : ''}</small></td>
       <td class="n">${inr0(r.p.amount)}</td><td class="n"><b>${inr0(r.value)}</b></td><td class="n ${cls(r.gain)}">${inr0(r.gain)}<small>${pct(r.gp)}</small></td>
       <td class="n ${cls(r.x)}">${r.x == null ? '–' : pct(r.x * 100)}</td><td class="n ${cls(r.d1)}">${pct(r.d1)}</td>
       <td class="n"><button class="xb" data-prm="${r.p.id}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>
     <p class="meta">Values use the latest NAV and BSE closing price. XIRR shows for holdings older than a month. Fund units are worked out from the NAV on the date you bought.</p>`;
 }
 $('pList').addEventListener('click', e => { const b = e.target.closest('[data-prm]'); if (!b) return; port = port.filter(p => p.id !== b.dataset.prm); store.set('portfolio', port); renderPort(); });
+// Used by cas.js (statement import) to read and replace holdings.
+window.MFP = { get: () => port.slice(), set: p => { port = p; store.set('portfolio', port); renderPort(); } };
 $('pExport').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ portfolio: port, watchlist: watch }, null, 1)], { type: 'application/json' }));
   a.download = 'mf-tracker-portfolio.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

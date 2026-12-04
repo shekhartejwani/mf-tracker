@@ -9,6 +9,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.mfapi.in https://api.coinbase.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b1f44">
+<link rel="canonical" href="https://shekhartejwani.github.io/mf-tracker/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="India MF Tracker">
+<meta property="og:title" content="India MF Tracker: every Indian mutual fund, ranked and tracked daily">
+<meta property="og:description" content="Free and independent. Returns of every mutual fund from 1 day to 10 years, expense ratios, a planner, calculators, live markets and news. Updated daily from AMFI.">
+<meta property="og:url" content="https://shekhartejwani.github.io/mf-tracker/"><meta property="og:image" content="https://shekhartejwani.github.io/mf-tracker/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -168,6 +173,7 @@
 <div id="vPort" class="view" hidden>
   <section class="band phead"><h2 class="pageh">My portfolio</h2><p class="meta">Add what you own to see its value today, your gain and your yearly return. Everything stays in this browser; nothing is sent anywhere.</p></section>
   <section class="band"><div class="pstats" id="pStats"></div></section>
+  <section class="band" id="casBox"></section>
   <section class="band"><form class="padd card" id="pAdd" autocomplete="off"></form></section>
   <section class="band"><div id="pList"></div><div class="pfoot"><button class="ghost sm" id="pExport" type="button">Download backup</button><label class="ghost sm filebtn">Restore backup<input type="file" id="pImport" accept="application/json" hidden></label></div></section>
 </div>
@@ -260,6 +266,7 @@
 <footer class="band foot">
   <p><b>Data:</b> Net asset values come from the <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">Association of Mutual Funds in India (AMFI)</a>, refreshed automatically every day. Fund charts load full daily history live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data. Indian stocks: BSE official end-of-day prices, with split-adjusted history from Yahoo Finance. World markets and commodities: Yahoo Finance (an unofficial free feed). News: headlines and links from established publishers and official regulators only.</p>
   <p>Returns up to 1 year are absolute; 3, 5 and 10 year returns are annualised (CAGR). A fund shows “–” for periods older than the fund. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. Nothing on this site is investment advice.</p>
+  <p><a href="c/">All fund categories</a> · <a href="about.html">How we calculate</a></p>
 </footer>
 <nav class="bnav" aria-label="Main">
   <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Markets</a>
@@ -272,7 +279,7 @@
 <dialog id="dlg" aria-labelledby="dName">
   <div class="dlg">
     <div class="dlg-h">
-      <div><h2 id="dName"></h2><p class="meta" id="dSub"></p></div>
+      <div><h2 id="dName"></h2><p class="meta" id="dSub"></p><p class="dlinks" id="dLinks"></p></div>
       <button class="x" id="dClose" aria-label="Close">×</button>
     </div>
     <div class="dlg-nav">
@@ -340,5 +347,6 @@
 <script src="news.js"></script>
 <script src="home.js"></script>
 <script src="calc.js"></script>
+<script src="cas.js"></script>
 </body>
 </html>

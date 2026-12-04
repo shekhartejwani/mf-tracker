@@ -137,7 +137,7 @@ function parseLatest(text) {
     out.push({
       code: +code, name: name.trim(), amc: amc || '', type: cat.type, group: cat.group, sub: cat.sub,
       plan: planOf(plan, name), opt: optionOf(opt, name),
-      isin: isin1 && isin1 !== '-' ? isin1 : '', nav, date,
+      isin: isin1 && isin1 !== '-' ? isin1 : '', isin2: isin2 && isin2 !== '-' ? isin2.trim() : '', nav, date,
     });
   }
   return out;
@@ -420,6 +420,11 @@ async function main() {
   await mkdir(new URL('./data/', import.meta.url), { recursive: true });
   await writeFile(new URL('./data/funds.json', import.meta.url), JSON.stringify(out));
   console.log(`Wrote data/funds.json — ${rows.length} schemes`);
+  // ISIN -> AMFI code, so a CAMS/KFintech account statement (which lists ISINs) can be matched to funds.
+  const isin = {};
+  for (const s of active) for (const i of [s.isin, s.isin2]) if (/^INF[0-9A-Z]{9}$/.test(i)) isin[i] = s.code;
+  await writeFile(new URL('./data/isin.json', import.meta.url), JSON.stringify(isin));
+  console.log(`Wrote data/isin.json — ${Object.keys(isin).length} ISINs`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

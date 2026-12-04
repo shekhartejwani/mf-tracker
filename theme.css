@@ -267,3 +267,11 @@ dialog::backdrop{background:rgba(11,31,68,.45);backdrop-filter:blur(2px)}
 .maddg .chip{font-size:13px;padding:6px 11px;box-shadow:none}
 .medit .warn{margin:8px 0 0;font-size:13.5px;background:light-dark(#fff4d6,#3a2c10);color:light-dark(#6b4500,#fbd38d);border-radius:8px;padding:7px 10px}
 .slot .snote{margin:4px 0 0;font-size:12.5px}
+.dlinks{font-size:13.5px;margin:4px 0 0}.dlinks a{font-weight:700}
+/* ---------- statement (CAS) import ---------- */
+.casc h3{margin:0 0 4px;font-size:17px}
+.casrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.casrow input[type=password]{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;min-width:200px}
+.cashow{margin-top:10px;font-size:14px}.cashow summary{cursor:pointer;font-weight:700;color:var(--accent)}.cashow ol{padding-left:20px;margin:8px 0}.cashow li{margin:4px 0}
+.casc td small{display:block;color:var(--mute);font-size:12px}
+.casc .warn{background:light-dark(#fdecea,#3a1414);color:light-dark(#8a1c12,#fca5a5);border-radius:8px;padding:7px 10px;font-size:14px}

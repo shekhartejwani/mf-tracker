@@ -112,6 +112,9 @@ async function load() {
   render();
   window.MF = { setPreset, PRESETS, drawChart, getChart: () => ({ cur, curPts, curRange }), setRange: r => { curRange = r; }, BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
   window.dispatchEvent(new Event('mf:ready'));
+  // Links from the fund pages (f/…html) arrive as #fund=CODE: open that fund over the fund list.
+  const deep = /^#fund=(\d+)$/.exec(location.hash);
+  if (deep) { history.replaceState(null, '', '#performance'); route(); openFund(deep[1]); return; }
   route();
 }
 
@@ -243,6 +246,11 @@ function openFund(code) {
   $('dName').textContent = f.name;
   $('dSub').textContent = `${f.amc} · ${f.group} › ${f.sub} · ${f.plan} · ${f.opt} · ${f.type} · AMFI code ${f.code}`;
   $('dNav').textContent = '₹' + inr(f.nav);
+  // Link to the fund's own page (built for Growth plans) and a WhatsApp share of that page, which shows a proper preview.
+  const page = f.type === 'Open Ended' && f.opt === 'Growth' ? `f/${f.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90)}-${f.plan.toLowerCase()}-${f.code}.html` : null;
+  const best = ['5Y', '3Y', '1Y'].map(p => [p, f.ret[P.indexOf(p)]]).find(([, v]) => v != null);
+  const home = window.MF_BASE || location.href.split('#')[0], pageUrl = new URL(page || `#fund=${f.code}`, home).href;
+  $('dLinks').innerHTML = (page ? `<a href="${new URL(page, home).href}">Fund page</a> · ` : '') + `<a href="https://wa.me/?text=${encodeURIComponent(shortName(f.name) + (best ? `: ${best[0]} ${pct(best[1])}${CAGR.has(best[0]) ? ' a year' : ''}` : '') + '\n' + pageUrl)}" target="_blank" rel="noopener">Share on WhatsApp</a>`;
   $('dNavDate').textContent = 'NAV on ' + dmy(f.date);
   $('dRet').innerHTML = P.map((p, k) => `<tr><td>${LABEL[p]}${CAGR.has(p) ? ' <span class="na">(CAGR)</span>' : ''}</td>
     <td class="n">${f.base[k] == null ? '–' : inr(f.base[k])}</td><td class="n">${f.base[k] == null ? '–' : dmy(D.anchors[p])}</td>
