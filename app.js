@@ -42,7 +42,7 @@ async function load() {
     return;
   }
   P = D.periods;
-  funds = D.rows.map(r => ({ code: r[0], name: r[1], amc: r[2], type: r[3], group: r[4], sub: r[5], plan: r[6], opt: r[7], nav: r[8], date: r[9], ret: r[10], base: r[11],
+  funds = D.rows.map(r => ({ code: r[0], name: r[1], amc: r[2], type: r[3], group: r[4], sub: r[5], plan: r[6], opt: r[7], nav: r[8], date: r[9], ret: r[10], base: r[11], aum: r[12] ?? null, ter: r[13] ?? null, risk: r[14] || null,
     hay: (r[1] + ' ' + r[2] + ' ' + r[0]).toLowerCase() }));
   $('meta').textContent = `${funds.length.toLocaleString('en-IN')} schemes · NAVs as of ${dmy(D.asOf)} · source AMFI · updated ${new Date(D.generatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`;
 
@@ -58,8 +58,9 @@ async function load() {
     fillSub(); if (saved.fSub != null) $('fSub').value = saved.fSub;
   }
   $('periods').innerHTML = P.map(p => `<button data-p="${p}">${p}<span>${CAGR.has(p) ? 'CAGR' : 'abs'}</span></button>`).join('');
+  window.dispatchEvent(new CustomEvent('mf:data', { detail: funds }));
   render();
-  window.MF = { BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
+  window.MF = { drawChart, getChart: () => ({ cur, curPts, curRange }), setRange: r => { curRange = r; }, BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
   window.dispatchEvent(new Event('mf:ready'));
   route();
 }
@@ -96,6 +97,8 @@ function apply() {
     asc: (a, b) => (r(a) ?? Infinity) - (r(b) ?? Infinity),
     name: (a, b) => a.name.localeCompare(b.name),
     nav: (a, b) => b.nav - a.nav,
+    aum: (a, b) => (b.aum ?? -1) - (a.aum ?? -1),
+    ter: (a, b) => (a.ter ?? 99) - (b.ter ?? 99),
   };
   return { base, sorted: base.slice().sort(sorters[s]) };
 }
@@ -167,7 +170,7 @@ function renderTable(i) {
     P.map((p, k) => `<th class="n p ${k === i ? 'sel' : ''}" data-p="${p}" title="${LABEL[p]}${CAGR.has(p) ? ' (annualised)' : ''}">${p}${k === i ? ($('sort').value === 'asc' ? ' ▲' : ' ▼') : ''}</th>`).join('');
   const rows = view.slice(0, shown);
   $('tbody').innerHTML = rows.length ? rows.map(f => `<tr tabindex="0" data-code="${f.code}">
-    <td class="name"><b>${esc(f.name)}</b><span>${esc(f.amc.replace(/ Mutual Fund$/, ''))} · ${esc(f.sub)} · ${esc(f.plan)} · ${esc(f.opt)}</span></td>
+    <td class="name"><b>${esc(f.name)}</b><span>${esc(f.amc.replace(/ Mutual Fund$/, ''))} · ${esc(f.sub)} · ${esc(f.plan)} · ${esc(f.opt)}</span>${window.MFX ? MFX.rowFacts(f) : ''}</td>
     <td class="n nav">${inr(f.nav)}</td>
     ${f.ret.map((v, k) => `<td class="n p ${cls(v)} ${k === i ? 'sel' : ''}">${pct(v)}</td>`).join('')}</tr>`).join('')
     : `<tr><td colspan="${P.length + 2}" class="empty">No schemes match. Try clearing a filter.</td></tr>`;
@@ -182,6 +185,7 @@ let cur = null, curPts = null, curRange = '1Y';
 function openFund(code) {
   const f = funds.find(x => x.code === +code); if (!f) return;
   cur = f;
+  if (window.MFX) MFX.mode = 'nav';
   $('dName').textContent = f.name;
   $('dSub').textContent = `${f.amc} · ${f.group} › ${f.sub} · ${f.plan} · ${f.opt} · ${f.type} · AMFI code ${f.code}`;
   $('dNav').textContent = '₹' + inr(f.nav);
@@ -263,6 +267,7 @@ function rangeStart(end, r) {
 function drawChart() {
   const svg = $('dSvg'); if (!cur) return;
   document.querySelectorAll('#dRanges button').forEach(b => b.classList.toggle('on', b.dataset.r === curRange));
+  if (window.MFX && MFX.mode !== 'nav') { MFX.draw(cur, curPts, curRange); return; }
   const all = curPts || snapshotPts(cur);
   if (!all.length) { svg.innerHTML = ''; return; }
   const end = all[all.length - 1][0], start = rangeStart(end, curRange);
@@ -342,4 +347,271 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').cl
 
 // Run after every script on the page has registered its listeners.
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else setTimeout(load);
+}
+
+// ---------- Fund size, cost, risk, SIP returns, rolling returns and fund comparison ----------
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
+const cls = v => v == null ? 'na' : v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const cr = v => v == null ? '–' : '₹' + (v >= 100 ? Math.round(v).toLocaleString('en-IN') : v.toLocaleString('en-IN', { maximumFractionDigits: 1 })) + ' Cr';
+const rupee = v => v >= 1e7 ? '₹' + (v / 1e7).toFixed(2) + ' Cr' : v >= 1e5 ? '₹' + (v / 1e5).toFixed(2) + ' L' : '₹' + Math.round(v).toLocaleString('en-IN');
+const num = (v, d = 2) => v == null ? '–' : v.toFixed(d);
+const avg = a => { a = a.filter(v => v != null && Number.isFinite(v)); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+const q = (a, p) => { a = a.filter(v => v != null).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null; };
+const RISK = [
+  ['Volatility', 0, '%', 'low', 'How much the fund’s returns swing up and down in a year. Lower means a smoother ride.'],
+  ['Sharpe ratio', 1, '', 'high', 'Return earned for each unit of risk, above what a safe overnight fund pays. Higher is better.'],
+  ['Sortino ratio', 2, '', 'high', 'Like Sharpe, but only counts the falls, not the rises. Higher is better.'],
+  ['Beta', 3, '', 'info', 'How much the fund moves when the Nifty 50 moves 1%. Below 1 means it moves less than the market.'],
+];
+const COLORS = ['#1f6feb', '#d9480f', '#2b8a3e'];
+const MFX = window.MFX = { mode: 'nav', rowFacts: () => '', draw, cat: new Map() };
+let funds = [];
+
+// Category benchmarks: average risk numbers (growth option, one per plan) and expense-ratio quartiles per category and plan.
+window.addEventListener('mf:data', e => {
+  funds = e.detail;
+  const by = new Map();
+  for (const f of funds) {
+    if (f.type !== 'Open Ended') continue;
+    const k = f.sub; if (!by.has(k)) by.set(k, []); by.get(k).push(f);
+  }
+  for (const [k, a] of by) {
+    const g = a.filter(f => f.opt === 'Growth');
+    const terOf = plan => a.filter(f => f.plan === plan && f.ter != null && f.opt === 'Growth').map(f => f.ter);
+    MFX.cat.set(k, {
+      n: g.length,
+      risk: [0, 1, 2, 3].map(i => avg(g.map(f => f.risk?.[i]))),
+      ter: { Direct: { avg: avg(terOf('Direct')), q25: terOf('Direct').length >= 8 ? q(terOf('Direct'), .25) : null },
+             Regular: { avg: avg(terOf('Regular')), q25: terOf('Regular').length >= 8 ? q(terOf('Regular'), .25) : null } },
+      aumQ75: q(g.map(f => f.aum), .75),
+    });
+  }
+});
+const lowCost = f => { const c = MFX.cat.get(f.sub)?.ter[f.plan]; return f.ter != null && c?.q25 != null && f.ter <= c.q25; };
+MFX.rowFacts = f => (f.aum != null || f.ter != null)
+  ? `<span class="facts">${f.aum != null ? 'Size ' + cr(f.aum) : ''}${f.aum != null && f.ter != null ? ' · ' : ''}${f.ter != null ? 'Expense ' + f.ter.toFixed(2) + '%' : ''}${lowCost(f) ? ' <em class="badge">Low cost</em>' : ''}</span>` : '';
+
+// ---------- facts + risk in the fund dialog ----------
+window.addEventListener('mf:fundopen', e => {
+  const f = e.detail, M = window.MF, c = MFX.cat.get(f.sub), X = M.D.extras || {};
+  setModeButtons();
+  updateCmpButton();
+  const badges = [];
+  if (lowCost(f)) badges.push(['Low cost', 'Among the cheapest 25% of ' + f.sub + ' funds (' + f.plan + ' plan)']);
+  if (f.aum != null && c?.aumQ75 != null && f.aum >= c.aumQ75) badges.push(['Large fund', 'Among the biggest 25% in its category by money managed']);
+  if (f.risk && c && f.risk[0] != null && c.risk[0] != null && f.risk[0] < c.risk[0] * 0.9) badges.push(['Steadier than peers', 'Its returns swing less than the category average']);
+  if (f.risk && c && f.risk[1] != null && c.risk[1] != null && f.risk[1] > c.risk[1] && f.risk[1] > 0) badges.push(['Good risk-adjusted return', 'Better Sharpe ratio than the category average']);
+  const terAvg = c?.ter[f.plan]?.avg;
+  const showBeta = /Equity|Hybrid|Index|ETF|Solution/i.test(f.group) && !/debt|gilt|liquid|money|overnight|bond|duration|credit|floater|arbitrage/i.test(f.sub);
+  $('dFacts').innerHTML = `
+    ${badges.length ? `<div class="badges">${badges.map(([b, t]) => `<span class="badge" title="${esc(t)}">${esc(b)}</span>`).join('')}</div>` : ''}
+    <div class="kv">
+      <div><span>Fund size (AUM)</span><b>${cr(f.aum)}</b><small>${f.aum != null ? 'Average, ' + esc(X.aum?.period || '') + ' · all plans' : 'Not reported'}</small></div>
+      <div><span>Expense ratio</span><b>${f.ter != null ? f.ter.toFixed(2) + '% a year' : '–'}</b><small>${f.ter != null ? (terAvg != null ? `Category average ${terAvg.toFixed(2)}% (${esc(f.plan)})` : esc(f.plan) + ' plan') : 'Not reported'}</small></div>
+      <div><span>Category</span><b>${esc(f.sub)}</b><small>${c ? c.n + ' funds to compare with' : ''}</small></div>
+    </div>
+    ${f.risk ? `<h3 class="gfh">Risk over 3 years <span class="na">(fund vs ${esc(f.sub)} average)</span></h3>
+    <table class="rtab risk"><thead><tr><th>Measure</th><th class="n">This fund</th><th class="n">Category avg.</th><th>What it means</th></tr></thead><tbody>
+      ${RISK.filter(r => r[1] !== 3 || showBeta).map(([name, i, unit, better, why]) => {
+        const v = f.risk[i], a = c?.risk[i];
+        const good = v == null || a == null || better === 'info' ? '' : (better === 'low' ? v < a : v > a) ? 'up' : 'dn';
+        return `<tr><td><b>${name}</b></td><td class="n ${good}"><b>${num(v)}${v != null ? unit : ''}</b></td><td class="n">${num(a)}${a != null ? unit : ''}</td><td class="why">${why}</td></tr>`;
+      }).join('')}
+    </tbody></table>
+    <p class="meta">Calculated from monthly NAVs, ${esc(X.risk?.from ? M.dmy(X.risk.from) : '')} to ${esc(X.risk?.to ? M.dmy(X.risk.to) : '')}. Safe rate used: ${X.risk?.riskFree ?? '–'}% (overnight funds). Beta is measured against the Nifty 50. Green = better than the category average. Past risk can change.</p>`
+    : '<p class="meta">Risk numbers need 3 years of NAV history; this fund doesn’t have that yet.</p>'}`;
+});
+
+// ---------- chart modes: NAV / SIP returns / rolling returns ----------
+const MODE_RANGES = { sip: ['1Y', '3Y', '5Y', '10Y'], roll: ['1Y', '3Y', '5Y'] };
+function setModeButtons() { document.querySelectorAll('#dMode button').forEach(b => b.classList.toggle('on', b.dataset.m === MFX.mode)); }
+$('dMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const M = window.MF, { cur, curRange } = M.getChart();
+  MFX.mode = b.dataset.m; setModeButtons();
+  const list = MFX.mode === 'nav' ? [...M.P.filter(p => p !== '1D'), 'Max'] : MODE_RANGES[MFX.mode];
+  $('dRanges').innerHTML = list.map(p => `<button data-r="${p}">${p}</button>`).join('');
+  M.setRange(list.includes(curRange) ? curRange : MFX.mode === 'nav' ? '1Y' : MFX.mode === 'sip' ? '3Y' : '1Y');
+  M.drawChart();
+});
+
+function navAt(pts, t) { // first NAV on or after t
+  let lo = 0, hi = pts.length - 1; if (t > pts[hi][0]) return null;
+  while (lo < hi) { const m = (lo + hi) >> 1; pts[m][0] < t ? lo = m + 1 : hi = m; }
+  return pts[lo];
+}
+function navBefore(pts, t) { // last NAV on or before t
+  let lo = 0, hi = pts.length - 1; if (t < pts[0][0]) return null;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; pts[m][0] <= t ? lo = m : hi = m - 1; }
+  return pts[lo];
+}
+const addMonths = (t, n) => { const d = new Date(t); const day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.getTime(); };
+const YRS = { '1Y': 1, '3Y': 3, '5Y': 5, '10Y': 10 };
+
+function xirr(flows) { // [[t, amount]] — negative = invested
+  const t0 = flows[0][0], f = r => flows.reduce((s, [t, a]) => s + a / Math.pow(1 + r, (t - t0) / (365.25 * 864e5)), 0);
+  let lo = -0.99, hi = 10;
+  if (f(lo) * f(hi) > 0) return null;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; (f(lo) * f(m) <= 0) ? hi = m : lo = m; }
+  return (lo + hi) / 2;
+}
+
+function sipCalc(pts, years, amount = 10000) {
+  const end = pts[pts.length - 1][0], start = addMonths(end, -12 * years);
+  if (pts[0][0] > start + 15 * 864e5) return null;
+  let units = 0, invested = 0; const buys = [], flows = [];
+  for (let t = start; t <= end; t = addMonths(t, 1)) {
+    const p = navAt(pts, t); if (!p) break;
+    units += amount / p[1]; invested += amount; buys.push([p[0], units, invested]); flows.push([p[0], -amount]);
+  }
+  const last = pts[pts.length - 1], value = units * last[1];
+  flows.push([last[0], value]);
+  // Value and amount invested over time (sampled for speed).
+  const val = [], inv = []; let k = 0;
+  const step = Math.max(1, Math.floor(pts.length / 400));
+  for (let i = 0; i < pts.length; i++) {
+    const [t, nav] = pts[i]; if (t < buys[0][0]) continue;
+    if ((i % step) && i !== pts.length - 1) continue;
+    while (k + 1 < buys.length && buys[k + 1][0] <= t) k++;
+    val.push([t, buys[k][1] * nav]); inv.push([t, buys[k][2]]);
+  }
+  return { invested, value, xirr: xirr(flows), val, inv, n: buys.length, amount };
+}
+
+function rolling(pts, years) {
+  const out = [], end = pts[pts.length - 1][0];
+  const step = Math.max(1, Math.floor(pts.length / 500));
+  for (let i = pts.length - 1; i >= 0; i -= step) {
+    const [t, nav] = pts[i], p = navBefore(pts, addMonths(t, -12 * years));
+    if (!p || t - p[0] > 12 * years * 31 * 864e5 + 10 * 864e5) break;
+    if (p === pts[0] && pts[0][0] < addMonths(t, -12 * years) - 10 * 864e5) break;
+    const r = years > 1 ? Math.pow(nav / p[1], 1 / years) - 1 : nav / p[1] - 1;
+    out.push([t, r * 100]);
+  }
+  return out.reverse();
+}
+
+function draw(f, pts, range) {
+  const svg = $('dSvg'), tip = $('dTip');
+  const msg = t => { svg.innerHTML = `<text x="12" y="40" style="fill:var(--mute)">${esc(t)}</text>`; };
+  if (!pts) { msg('Loading full NAV history…'); return; }
+  const yrs = YRS[range] || 1;
+  if (MFX.mode === 'sip') {
+    const s = sipCalc(pts, yrs);
+    if (!s) { msg(`This fund doesn’t have ${yrs} year${yrs > 1 ? 's' : ''} of history yet.`); $('dChartNote').textContent = ''; return; }
+    const gain = s.value / s.invested - 1;
+    MFT.lineChart(svg, tip, [
+      { pts: s.inv, color: 'var(--mute)', dash: true, width: 1.5 },
+      { pts: s.val, color: gain >= 0 ? 'var(--upbar)' : 'var(--dnbar)', width: 2.2 },
+    ], { fmtY: v => rupee(Math.max(0, v)), title: `SIP of ₹10,000 a month for ${yrs} year${yrs > 1 ? 's' : ''}`,
+         tipFmt: (t, near) => `${new Date(t).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}: worth ${rupee(near[1][1])} · invested ${rupee(near[0][1])}` });
+    $('dChartNote').innerHTML = `Invested <b>${rupee(s.invested)}</b> in ${s.n} instalments → worth <b class="${cls(gain)}">${rupee(s.value)}</b> today (${pct(gain * 100)}). `
+      + `SIP return (XIRR): <b class="${cls(s.xirr)}">${s.xirr == null ? '–' : pct(s.xirr * 100)}</b> a year. Dashed line = amount invested.`;
+    return;
+  }
+  const r = rolling(pts, yrs);
+  if (r.length < 5) { msg(`Needs more than ${yrs} year${yrs > 1 ? 's' : ''} of history to show rolling returns.`); $('dChartNote').textContent = ''; return; }
+  const v = r.map(p => p[1]).sort((a, b) => a - b), neg = v.filter(x => x < 0).length / v.length;
+  const zero = [[r[0][0], 0], [r[r.length - 1][0], 0]];
+  MFT.lineChart(svg, tip, [{ pts: zero, color: 'var(--mute)', dash: true, width: 1 }, { pts: r, color: 'var(--ink)', width: 1.8 }],
+    { fmtY: v => v.toFixed(0) + '%', title: `${yrs}-year rolling return${yrs > 1 ? ' (a year)' : ''}`,
+      tipFmt: (t, near) => `${yrs}Y ending ${new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}: ${pct(near[1][1])}` });
+  $('dChartNote').innerHTML = `If you had held for any ${yrs} year${yrs > 1 ? 's' : ''} in this fund’s history: worst <b class="${cls(v[0])}">${pct(v[0])}</b>, `
+    + `typical <b class="${cls(v[v.length >> 1])}">${pct(v[v.length >> 1])}</b>, best <b class="${cls(v[v.length - 1])}">${pct(v[v.length - 1])}</b>${yrs > 1 ? ' a year' : ''}. `
+    + `You would have lost money in <b>${Math.round(neg * 100)}%</b> of those periods.`;
+}
+
+// ---------- compare up to 3 funds ----------
+const MAXC = 3;
+let cmp = [];
+try { cmp = (JSON.parse(localStorage.getItem('mft:cmp')) || []).filter(Number.isFinite).slice(0, MAXC); } catch {}
+const saveCmp = () => { try { localStorage.setItem('mft:cmp', JSON.stringify(cmp)); } catch {} renderTray(); updateCmpButton(); };
+function updateCmpButton() {
+  const f = window.MF?.getChart().cur, b = $('dCmp'); if (!f || !b) return;
+  const on = cmp.includes(f.code);
+  b.textContent = on ? '✓ In comparison' : cmp.length >= MAXC ? 'Compare (full: remove one first)' : '+ Compare';
+  b.disabled = !on && cmp.length >= MAXC; b.classList.toggle('on', on);
+}
+$('dCmp').addEventListener('click', () => {
+  const f = window.MF.getChart().cur; if (!f) return;
+  cmp = cmp.includes(f.code) ? cmp.filter(c => c !== f.code) : [...cmp, f.code].slice(0, MAXC);
+  saveCmp();
+});
+function renderTray() {
+  const M = window.MF, bar = $('cmpBar'); if (!M) return;
+  const fs = cmp.map(c => M.byCode.get(c)).filter(Boolean);
+  bar.hidden = !fs.length;
+  bar.innerHTML = `<span class="cmplab">Compare</span>${fs.map((f, i) => `<span class="cchip"><i style="background:${COLORS[i]}"></i><span class="cn">${esc(M.shortName(f.name))}</span> <small>${esc(f.plan)}</small><button data-x="${f.code}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}
+    <button class="cgo" ${fs.length < 2 ? 'disabled title="Add at least 2 funds"' : ''}>${fs.length < 2 ? 'Add 1 more fund' : 'Compare ' + fs.length + ' funds'}</button>`;
+}
+$('cmpBar').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]'); if (x) { cmp = cmp.filter(c => c !== +x.dataset.x); saveCmp(); return; }
+  if (e.target.closest('.cgo') && cmp.length >= 2) openCompare();
+});
+window.addEventListener('mf:ready', renderTray);
+
+let cRange = '3Y';
+function openCompare() {
+  const M = window.MF;
+  if ($('dlg').open) $('dlg').close();
+  $('cRanges').innerHTML = [...M.P.filter(p => p !== '1D' && p !== '1W'), 'Max'].map(p => `<button data-r="${p}">${p}</button>`).join('');
+  renderCompare();
+  if (!$('cdlg').open) $('cdlg').showModal();
+  const fs = cmp.map(c => M.byCode.get(c)).filter(Boolean);
+  Promise.allSettled(fs.map(f => M.fetchHistory(f.code))).then(() => { if ($('cdlg').open) renderCompare(); });
+}
+function renderCompare() {
+  const M = window.MF, fs = cmp.map(c => M.byCode.get(c)).filter(Boolean);
+  document.querySelectorAll('#cRanges button').forEach(b => b.classList.toggle('on', b.dataset.r === cRange));
+  // Chart: growth of ₹100 from the common start date.
+  const hs = fs.map(f => M.histCache.get(f.code));
+  const svg = $('cSvg');
+  if (hs.some(h => !h)) { svg.innerHTML = `<text x="12" y="40" style="fill:var(--mute)">Loading NAV history…</text>`; $('cNote').textContent = ''; }
+  else {
+    const end = Math.min(...hs.map(h => h[h.length - 1][0]));
+    let start = Math.max(...hs.map(h => h[0][0]));
+    const want = cRange === 'Max' ? -Infinity : addMonths(end, -12 * ({ '1M': 1 / 12, '3M': .25, '6M': .5 }[cRange] || YRS[cRange]));
+    const clipped = want < start && cRange !== 'Max';
+    start = Math.max(start, want);
+    const series = hs.map((h, i) => {
+      const b = navAt(h, start)[1], pts = h.filter(p => p[0] >= start && p[0] <= end);
+      const step = Math.max(1, Math.floor(pts.length / 500));
+      return { pts: pts.filter((p, k) => k % step === 0 || k === pts.length - 1).map(p => [p[0], p[1] / b * 100]), color: COLORS[i], width: 2 };
+    });
+    MFT.lineChart(svg, $('cTip'), series, { fmtY: v => '₹' + v.toFixed(0), title: 'What ₹100 grew to',
+      tipFmt: (t, near) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + ': ' + near.map((p, i) => '₹' + p[1].toFixed(1)).join(' · ') });
+    $('cNote').textContent = (clipped ? `Shown from ${M.dmy(new Date(start).toISOString().slice(0, 10))}, when the youngest fund started. ` : '')
+      + 'All funds start at ₹100 on the same day, so the highest line grew the most.';
+  }
+  $('cLegend').innerHTML = fs.map((f, i) => `<span><i style="background:${COLORS[i]}"></i><span class="cn">${esc(M.shortName(f.name))}</span> <small>${esc(f.plan)} · ${esc(f.opt)}</small></span>`).join('');
+  // Table
+  const idx = p => M.P.indexOf(p);
+  const rows = [
+    ['Category', f => esc(f.sub)],
+    ['Plan', f => esc(f.plan + ' · ' + f.opt)],
+    ...['1Y', '3Y', '5Y', '10Y'].map(p => [`Return ${p}${M.CAGR.has(p) ? ' (a year)' : ''}`, f => f.ret[idx(p)], 'high', v => `<span class="${cls(v)}">${pct(v)}</span>`]),
+    ['Fund size', f => f.aum, 'info', cr],
+    ['Expense ratio', f => f.ter, 'low', v => v == null ? '–' : v.toFixed(2) + '%'],
+    ['Volatility (3Y)', f => f.risk?.[0] ?? null, 'low', v => v == null ? '–' : v.toFixed(2) + '%'],
+    ['Sharpe ratio (3Y)', f => f.risk?.[1] ?? null, 'high', v => num(v)],
+    ['Sortino ratio (3Y)', f => f.risk?.[2] ?? null, 'high', v => num(v)],
+    ['Beta vs Nifty 50', f => f.risk?.[3] ?? null, 'info', v => num(v)],
+    ['NAV', f => f.nav, 'info', v => '₹' + M.inr(v)],
+  ];
+  $('cTable').innerHTML = `<thead><tr><th></th>${fs.map((f, i) => `<th><i class="dot" style="background:${COLORS[i]}"></i><button class="link" data-code="${f.code}">${esc(M.shortName(f.name))}</button></th>`).join('')}</tr></thead><tbody>`
+    + rows.map(([lab, get, better, fmt]) => {
+      const vals = fs.map(get);
+      const nums = vals.filter(v => typeof v === 'number');
+      const best = !better || better === 'info' || nums.length < 2 ? null : better === 'high' ? Math.max(...nums) : Math.min(...nums);
+      return `<tr><td>${lab}</td>${vals.map(v => `<td class="${best != null && v === best ? 'best' : ''}">${fmt ? fmt(v) : v}</td>`).join('')}</tr>`;
+    }).join('') + '</tbody>';
+}
+$('cRanges').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cRange = b.dataset.r; renderCompare(); });
+$('cTable').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (!b) return; $('cdlg').close(); window.MF.openFund(b.dataset.code); });
+$('cClose').addEventListener('click', () => $('cdlg').close());
+$('cdlg').addEventListener('click', e => { if (e.target === $('cdlg')) $('cdlg').close(); });
+new ResizeObserver(() => { if ($('cdlg').open) renderCompare(); }).observe($('cFig'));
 }

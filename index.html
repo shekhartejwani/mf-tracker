@@ -59,7 +59,8 @@
     <label><span>Structure</span><select id="fType"><option value="">All</option><option selected>Open Ended</option><option>Close Ended</option><option>Interval</option></select></label>
     <label><span>Sort</span><select id="sort">
       <option value="desc">Highest return</option><option value="asc">Lowest return</option>
-      <option value="name">Name A–Z</option><option value="nav">Highest NAV</option></select></label>
+      <option value="name">Name A–Z</option><option value="nav">Highest NAV</option>
+      <option value="aum">Largest fund size</option><option value="ter">Lowest expense ratio</option></select></label>
     <button id="reset" class="ghost">Reset</button>
   </section>
 
@@ -200,14 +201,30 @@
     </div>
     <div class="dlg-nav">
       <div><span class="big" id="dNav"></span><span class="meta" id="dNavDate"></span></div>
+      <button class="ghost cmpb" id="dCmp">+ Compare</button>
+    </div>
+    <div class="dlg-nav">
+      <div class="seg" id="dMode" role="group" aria-label="Chart type"><button data-m="nav" class="on">NAV</button><button data-m="sip">SIP returns</button><button data-m="roll">Rolling returns</button></div>
       <div class="seg" id="dRanges" role="group" aria-label="Chart range"></div>
     </div>
     <div class="fig" id="dFig"><svg id="dSvg" role="img" aria-label="NAV history chart"></svg><div class="tip" id="dTip" hidden></div></div>
     <p class="meta" id="dChartNote"></p>
+    <div id="dFacts" class="facts-box"></div>
     <div class="addb"><label><span>Add to basket</span><select id="dBasket"></select></label><button class="ghost" id="dAdd">Add</button><span class="meta" id="dAddMsg" aria-live="polite"></span></div>
     <table class="rtab"><thead><tr><th>Period</th><th class="n">From NAV</th><th class="n">On</th><th class="n">Return</th></tr></thead><tbody id="dRet"></tbody></table>
   </div>
 </dialog>
+
+<dialog id="cdlg" aria-labelledby="cName">
+  <div class="dlg">
+    <div class="dlg-h"><div><h2 id="cName">Compare funds</h2><p class="meta">Past performance, cost and risk side by side. Best value in each row is bold.</p></div><button class="x" id="cClose" aria-label="Close">×</button></div>
+    <div class="dlg-nav"><div class="clegend" id="cLegend"></div><div class="seg" id="cRanges" role="group" aria-label="Chart range"></div></div>
+    <div class="fig" id="cFig"><svg id="cSvg" role="img" aria-label="Growth of 100 rupees in each fund"></svg><div class="tip" id="cTip" hidden></div></div>
+    <p class="meta" id="cNote"></p>
+    <div class="tablewrap"><table class="ctab" id="cTable"></table></div>
+  </div>
+</dialog>
+<div id="cmpBar" class="cmpbar" hidden aria-live="polite"></div>
 
 <dialog id="gdlg" aria-labelledby="gName">
   <div class="dlg">

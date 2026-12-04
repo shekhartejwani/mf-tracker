@@ -43,3 +43,45 @@ td.tv{color:var(--mute)}
 .secrow[open] summary .lab::before{transform:rotate(90deg)}
 .secrow .v{white-space:nowrap;font-variant-numeric:tabular-nums}
 .secrow > p,.secrow > ul{margin-left:20px}
+
+/* ---------- fund size, cost, risk, compare ---------- */
+td.name .facts{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.badge{display:inline-block;font:700 11px Lato,Roboto,Arial,Helvetica,sans-serif;font-style:normal;color:var(--upbar);border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.facts-box{margin-top:14px}
+.facts-box .badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.facts-box .badges .badge{margin:0;font-size:12px;padding:2px 8px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.kv>div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:grid;gap:2px}
+.kv span{font-size:12px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.kv b{font-size:18px;font-variant-numeric:tabular-nums}
+.kv small{font-size:12px;color:var(--mute)}
+.rtab.risk td.why{font-size:13px;color:var(--mute);min-width:200px}
+.rtab.risk td.up b{color:var(--up,var(--upbar))}.rtab.risk td.dn b{color:var(--dn,var(--dnbar))}
+.cmpb{height:38px;font-size:14px;padding:0 14px}
+.cmpb.on{background:var(--ink);color:var(--bg)}
+.cmpb:disabled{opacity:.5;cursor:not-allowed}
+.cmpbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(960px,calc(100% - 20px));background:var(--bg);border:1px solid var(--ink);border-radius:6px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.cmplab{font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.cchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:2px 4px 2px 8px;font-size:13px;max-width:260px}
+.cchip i,.clegend i{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+.cchip small{color:var(--mute)}
+.cchip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cchip button{border:0;background:none;color:var(--ink);font-size:18px;line-height:1;cursor:pointer;min-width:28px;min-height:28px}
+.cgo{margin-left:auto;height:36px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);font:700 14px Lato,Roboto,Arial,Helvetica,sans-serif;padding:0 14px;cursor:pointer}
+.cgo:disabled{opacity:.55;cursor:not-allowed}
+.clegend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700}
+.clegend span{display:inline-flex;align-items:center;gap:6px}
+.clegend small{color:var(--mute);font-weight:400}
+.ctab{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.ctab th,.ctab td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctab td:first-child{color:var(--mute);white-space:nowrap}
+.ctab td.best{font-weight:900}
+.ctab thead th{font-size:14px}
+#cdlg .fig{height:320px}
+@media (max-width:760px){
+  .cmpbar{bottom:8px;left:8px;right:8px;transform:none;max-width:none;padding:6px 8px}.cmplab{flex:1 1 100%}.cchip{max-width:none;flex:1 1 0;min-width:0}.cchip small{display:none}.cgo{flex:1 1 100%;height:40px}
+  .rtab.risk td.why{min-width:0}
+  .rtab.risk thead{display:none}.rtab.risk tr{display:grid;grid-template-columns:1fr auto auto;border-bottom:1px solid var(--line)}.rtab.risk td{border:0}.rtab.risk td.why{grid-column:1/-1;padding-top:0}
+  #cdlg .fig{height:240px}
+}
+body:has(#cmpBar:not([hidden])){padding-bottom:150px}
