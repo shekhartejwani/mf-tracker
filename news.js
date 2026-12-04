@@ -174,39 +174,120 @@ function topHeadlines(items, n) {
 const link = x => `<li><a href="${esc(/^https?:\/\//.test(x.u) ? x.u : '#')}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a> <span class="na">${esc(x.s)}</span></li>`;
 const themeList = ts => ts.length ? `<ul class="themes">${ts.map(t => `<li><b>${esc(t.name)}</b> <span class="na">(${t.n} headline${t.n > 1 ? 's' : ''})</span> — ${esc(t.why)}</li>`).join('')}</ul>` : '';
 
-function regionCard(r, N, recent, india) {
-  const q = r.quotes.map(s => N.quotes.find(x => x.sym === s)).filter(Boolean);
-  if (!q.length) return '';
-  const avg = q.reduce((a, x) => a + (x.chg || 0), 0) / q.length;
-  const scope = recent.filter(r.scope), items = recent.filter(x => r.rx.test(x.t));
-  const head = r.name === 'Commodities'
-    ? `Commodities: ${q.map(x => `${esc(x.name)} <b class="${cls(x.chg)}">${pct(x.chg)}</b>`).join(', ')}.`
-    : `${esc(r.name)} markets are <b class="${cls(avg)}">${word(avg)}</b>: ${q.map(x => `${esc(x.name)} <b class="${cls(x.chg)}">${pct(x.chg)}</b>`).join(', ')}.`;
-  const extra = r.name === 'India' && india ? `<p>${india}</p>` : '';
-  const ts = themesOf(scope), hl = topHeadlines(items.length ? items : scope.filter(x => MOVE.test(x.t)), 3);
-  return `<article class="sumcard"><h3>${esc(r.name)}</h3><p>${head}</p>${extra}
-    ${ts.length ? `<p class="sub">What today's news is about:</p>${themeList(ts)}` : '<p class="na">No specific market headlines for this region in the last day.</p>'}
-    ${hl.length ? `<p class="sub">Headlines:</p><ul class="hl">${hl.map(link).join('')}</ul>` : ''}</article>`;
+// ---- Pulling the actual reasons out of today's headlines ----
+// Market-wrap headlines usually say what happened and why ("Sensex falls 852 pts as IT stocks drag", "Banks lift markets after
+// RBI's surprise rate hike"). We split them into clauses, keep the clauses that state a cause, merge near-duplicates across
+// publishers, and rank them by how many reports carry them. Nothing is invented: every line links to its source headline.
+const BOILER = /^(sensex today|stock market (live|highlights|outlook|today)[^,]*|(stock market )?live( updates?)?|markets? wrap|global market today|stock market highlights|details|explained|key things to know|what to expect|mapping the market|market today|top gainers and losers)$/i;
+const CONNECTORS = ['after', 'as', 'amid', 'due to', 'despite', 'ahead of', 'following', 'led by', 'dragged by', 'weighed down by', 'weighed by', 'lifted by', 'boosted by',
+  'on the back of', 'in the wake of', 'driven by', 'fuelled by', 'fueled by', 'thanks to', 'tracking', 'on'];
+const DROP_CONNECT = /^(after|as|amid|on|due to|following|on the back of|in the wake of|driven by|fuelled by|fueled by|thanks to)$/i;
+const DRIVER = /\b(rbi|repo|rate (cut|hike)s?|policy|mpc|fed|fomc|ecb|boj|fii|fpi|dii|foreign (fund|investor)s?|outflows?|inflows?|crude|oil|brent|rupee|dollar|yields?|bonds?|inflation|cpi|gdp|pmi|jobs|payrolls|tariffs?|trade (deal|war|talks)|results?|earnings|profit|guidance|ai\b|chips?|nvidia|bitcoin|crypto|war|ceasefire|sanctions?|tensions?|budget|gst|tax|sebi|ipo|selling|buying|profit[- ]booking|short covering|rally|sell-?off|lead (gains|losses)|top (gainers|losers)|drag|lift|weigh|slump|surge|jump|plunge|production|supply|demand|stimulus|election|polls?)\b/i;
+// A reason must say that something happened, not just name a topic ("Crude oil price today" is not a reason).
+const ACTION = /\b(hikes?|hiked|cuts?|lifts?|raised?|raises|rises?|rose|falls?|fell|drops?|dropped|slumps?|surges?|jumps?|rall(y|ies|ied)|sinks?|sank|slides?|spooks?|weighs?|drags?|leads?|lead (gains|losses)|boosts?|hits?|fears?|worr(y|ies)|concerns?|selling|buying|outflows?|inflows?|strengthens?|weakens?|eases?|easing|climbs?|tumbles?|plunges?|soars?|beats?|miss(es)?|surprise|rout|crash(es)?|increases?|decreases?|declines?|gains|losses|record|tops|top gainers|top losers|bans?|imposes?|slaps?|announces?|approves?|scraps?|delays?|warns?|smuggled|probe|default|downgrades?|upgrades?|stronger|weaker|higher|lower)\b/i;
+const INDEX_WORD = /\b(sensex|nifty|bank nifty|markets?|indices|wall street|s&p( 500)?|nasdaq|dow|ftse|dax|cac|stoxx|nikkei|hang seng|kospi|shares|stocks|equities|d-street|dalal street)\b/i;
+const STOP = new Set('the a an of to in on as at by for and or with from its their is are was were be has have this that over after amid ahead into up down pts points per cent percent'.split(' '));
+const words = t => t.toLowerCase().replace(/[^a-z0-9%. ]+/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+function splitTitle(title) {
+  const parts = title.split(/\s*(?:[;|]|:\s|\s[–—-]\s|,\s(?=[A-Z0-9]))\s*/);
+  // "Banks, IT, FMCG lead gains" was split into list pieces: glue short pieces back onto the next one.
+  const out = []; let carry = '';
+  for (const p of parts) { if (p.split(/\s+/).length <= 2 && !ACTION.test(p)) { carry += (carry ? ', ' : '') + p; continue; } out.push(carry ? carry + ', ' + p : p); carry = ''; }
+  if (carry) out.push(carry);
+  return out;
+}
+function causeIn(seg) {
+  for (const c of CONNECTORS) {
+    const m = new RegExp('\\b' + c + '\\s+(.{8,})$', 'i').exec(seg);
+    if (m && DRIVER.test(m[1]) && ACTION.test(m[1]) && !/^(its|their|his|her|it|this|that|these|those)\b/i.test(m[1])) return DROP_CONNECT.test(c) ? m[1] : c + ' ' + m[1];
+  }
+  return null;
+}
+function clausesOf(title) {
+  const out = [];
+  for (let seg of splitTitle(title)) {
+    seg = seg.replace(/[.!]+$/, '').trim();
+    if (seg.length < 8 || /\?$/.test(seg) || BOILER.test(seg) || /\blive\b|price today|press conference|^(here'?s|what'?s|how|why|check|watch|read|explained)\b/i.test(seg)) continue;
+    const c = causeIn(seg);
+    if (c) { out.push(c); continue; }
+    const isWrap = INDEX_WORD.test(seg) && /\b(rises?|falls?|gains?|slips?|ends?|closes?|opens?|trades?|jumps?|surges?|drops?|declines?|rebounds?|extends?|snaps?|erases?)\b/i.test(seg);
+    if (!isWrap && DRIVER.test(seg) && ACTION.test(seg)) out.push(seg);
+  }
+  return out.map(c => c.replace(/\s+/g, ' ').trim()).filter(c => c.length >= 8 && c.length <= 140);
+}
+function reasonsOf(items, n = 4) {
+  const groups = [];
+  for (const x of items.slice().sort((a, b) => b.ts - a.ts)) {
+    for (const c of clausesOf(x.t)) {
+      const w = new Set(words(c)); if (w.size < 2) continue;
+      const g = groups.find(g => { let k = 0; for (const v of w) if (g.w.has(v)) k++; return k / Math.min(w.size, g.w.size) >= 0.6; });
+      if (g) { if (!g.src.includes(x.s)) g.src.push(x.s); g.n++; }
+      else groups.push({ text: c, w, n: 1, src: [x.s], u: x.u, ts: x.ts });
+    }
+  }
+  return groups.sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, n);
+}
+const safe = u => /^https?:\/\//.test(u) ? u : '#';
+const reasonList = rs => `<ul class="why">${rs.map(r => `<li><a href="${esc(safe(r.u))}" target="_blank" rel="noopener noreferrer">${esc(cap(r.text))}</a>
+  <span class="na">${r.src.length > 1 ? `${r.src.length} sources: ${esc(r.src.slice(0, 3).join(', '))}` : esc(r.src[0])}</span></li>`).join('')}</ul>`;
+const q2 = (N, syms) => syms.map(s => N.quotes.find(x => x.sym === s)).filter(Boolean);
+const moveTxt = q => `${esc(q.name)} <b class="${cls(q.chg)}">${pct(q.chg)}</b>`;
+
+// Big, well-known companies (curated names list in stocks.json) that moved most at the last close.
+function namedMovers(S, filter, k = 3) {
+  if (!S || !window.MFS) return null;
+  const big = new Set(Object.keys(S.names || {}));
+  const rows = window.MFS.rows().filter(r => r.ret[0] != null && (big.has(r.tk) || r.grp === 'A') && (!filter || filter(r)));
+  const pool = rows.filter(r => big.has(r.tk)).length >= 8 ? rows.filter(r => big.has(r.tk)) : rows;
+  const up = pool.filter(r => r.ret[0] > 0).sort((a, b) => b.ret[0] - a.ret[0]).slice(0, k);
+  const dn = pool.filter(r => r.ret[0] < 0).sort((a, b) => a.ret[0] - b.ret[0]).slice(0, k);
+  const nm = r => { const n = S.names?.[r.tk]?.[0]; return n && n.length > 4 ? n : r.name.replace(/ (Limited|Ltd)\.?$/i, '').replace(/ Corporatio?n? ?L?$/i, ' Corp'); };
+  const f = r => `<button class="link" data-stock="${r.code}">${esc(nm(r))}</button> <b class="${cls(r.ret[0])}">${pct(r.ret[0])}</b>`;
+  return { up: up.map(f).join(', '), dn: dn.map(f).join(', '), any: up.length + dn.length };
 }
 
-function sectorBlock(S, recent) {
+function regionCard(r, N, recent, ctx) {
+  const q = q2(N, r.quotes);
+  if (!q.length) return '';
+  const avg = q.reduce((a, x) => a + (x.chg || 0), 0) / q.length;
+  const local = r.name === 'India' || r.name === 'Commodities' ? () => true : x => x.r !== 'India' && !/\b(rupee|sensex|nifty|india|indian|mcx|rbi)\b/i.test(x.t);
+  const scope = recent.filter(r.scope).filter(local), market = recent.filter(x => r.rx.test(x.t)).filter(local);
+  const head = r.name === 'Commodities' ? `Commodities: ${q.map(moveTxt).join(', ')}.` : `${esc(r.name)} markets are <b class="${cls(avg)}">${word(avg)}</b>: ${q.map(moveTxt).join(', ')}.`;
+  let extra = '';
+  if (r.name === 'India') {
+    if (ctx.breadth) extra += `<p>${ctx.breadth}</p>`;
+    const secs = N.quotes.filter(x => x.group === 'Sector' && x.chg != null).sort((a, b) => b.chg - a.chg);
+    if (secs.length >= 4) extra += `<p><span class="sub2">Sectors:</span> leading ${secs.slice(0, 2).map(x => moveTxt({ ...x, name: x.name.replace('Nifty ', '') })).join(', ')}; lagging ${secs.slice(-2).reverse().map(x => moveTxt({ ...x, name: x.name.replace('Nifty ', '') })).join(', ')}.</p>`;
+    const mv = ctx.movers;
+    if (mv?.any) extra += `<p><span class="sub2">Big names at the last close:</span> ${mv.up ? `up ${mv.up}` : ''}${mv.up && mv.dn ? '; ' : ''}${mv.dn ? `down ${mv.dn}` : ''}.</p>`;
+  }
+  const rs = reasonsOf(market.length >= 2 ? market.concat(scope.filter(x => !market.includes(x))) : scope);
+  const why = rs.length ? `<p class="sub">Why, according to today's reports:</p>${reasonList(rs)}`
+    : (() => { const ts = themesOf(scope); return ts.length ? `<p class="sub">No clear cause in today's headlines yet. Topics in the news:</p>${themeList(ts)}` : '<p class="na">No market headlines for this region in the last day.</p>'; })();
+  return `<article class="sumcard"><h3>${esc(r.name)}</h3><p>${head}</p>${extra}${why}</article>`;
+}
+
+const SEC_INDEX = { Banking: '^NSEBANK', IT: '^CNXIT', Automobile: '^CNXAUTO', 'Pharma & Healthcare': '^CNXPHARMA', FMCG: '^CNXFMCG', 'Metals & Mining': '^CNXMETAL',
+  Realty: '^CNXREALTY', 'Oil & Gas': '^CNXENERGY', 'Financial Services': 'NIFTY_FIN_SERVICE.NS', 'Capital Goods': '^CNXINFRA' };
+function sectorBlock(S, N, recent) {
   if (!S) return '';
   const i1 = S.periods.indexOf('1D'), i5 = S.periods.indexOf('1W');
   const big = S.rows.filter(r => r[3] === 'A' || r[3] === 'B');
   const med = a => { a = a.filter(v => v != null).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
   const rows = SECTORS.map(sec => {
     const rs = big.filter(r => r[4] === sec); if (rs.length < 3) return null;
-    const d = med(rs.map(r => r[8][i1])), w = med(rs.map(r => r[8][i5]));
+    const iq = N.quotes.find(x => x.sym === SEC_INDEX[sec] && x.chg != null);
+    const d = iq ? iq.chg : med(rs.map(r => r[8][i1])), w = med(rs.map(r => r[8][i5]));
     const items = recent.filter(x => (x.sec || []).includes(sec));
-    return { sec, n: rs.length, d, w, items, ts: themesOf(items).slice(0, 2), hl: topHeadlines(items, 2) };
-  }).filter(Boolean).sort((a, b) => (b.d ?? -99) - (a.d ?? -99));
+    return { sec, n: rs.length, d, w, idx: iq?.name, items, rs: reasonsOf(items, 3), mv: namedMovers(S, r => r.sec === sec, 2) };
+  }).filter(Boolean).sort((a, b) => Math.abs(b.d ?? 0) - Math.abs(a.d ?? 0));
   return `<div class="secsum"><h3>Indian sectors: how they moved and why</h3>
-    <p class="na">Median move of BSE group A and B companies in each sector (end of day, ${esc(S.asOf)}), with what the sector's headlines are about.</p>
-    ${rows.map(s => `<details class="secrow" ${Math.abs(s.d ?? 0) >= 1 ? 'open' : ''}><summary><span class="lab"><b>${esc(s.sec)}</b> is ${word(s.d)} today <span class="na">(${s.n} companies)</span></span>
+    <p class="na">Today's move uses the Nifty sector index where there is one (otherwise the median of BSE group A and B companies at the last close). Reasons come from that sector's headlines today.</p>
+    ${rows.map(s => `<details class="secrow" ${Math.abs(s.d ?? 0) >= 1 || s.rs.length ? 'open' : ''}><summary><span class="lab"><b>${esc(s.sec)}</b> is ${word(s.d)} today <span class="na">(${s.idx ? esc(s.idx) : s.n + ' companies'})</span></span>
       <span class="v"><b class="${cls(s.d)}">${pct(s.d)}</b> <span class="na">1W</span> <span class="${cls(s.w)}">${pct(s.w)}</span></span></summary>
-      <p>${esc(SECTOR_NOTES[s.sec] || '')}</p>
-      ${s.ts.length ? `<p class="sub">In the news:</p>${themeList(s.ts)}` : '<p class="na">No sector-specific headlines in the last day.</p>'}
-      ${s.hl.length ? `<ul class="hl">${s.hl.map(link).join('')}</ul>` : ''}</details>`).join('')}</div>`;
+      ${s.mv?.any ? `<p>${s.mv.up ? `Up: ${s.mv.up}` : ''}${s.mv.up && s.mv.dn ? ' · ' : ''}${s.mv.dn ? `Down: ${s.mv.dn}` : ''} <span class="na">(last close)</span></p>` : ''}
+      ${s.rs.length ? `<p class="sub">Why, according to today's reports:</p>${reasonList(s.rs)}` : `<p class="na">No sector-specific reason in today's headlines. ${esc(SECTOR_NOTES[s.sec] || '')}</p>`}</details>`).join('')}</div>`;
 }
 
 async function render(target, scope) {
@@ -214,16 +295,18 @@ async function render(target, scope) {
   const N = await window.MFN?.load(); if (!N) { el.innerHTML = ''; return; }
   const S = await window.MFS?.load().catch(() => null);
   const recent = N.items.filter(x => Date.now() - x.ts < 30 * 3600e3); // roughly the last trading day
-  let india = '';
+  const ctx = {};
   if (S) {
     const i1 = S.periods.indexOf('1D'), a = S.rows.filter(r => r[3] === 'A' && r[8][i1] != null), up = a.filter(r => r[8][i1] > 0).length;
-    if (a.length) india = `Breadth: <b>${Math.round(up / a.length * 100)}%</b> of the ${a.length} large, most-traded (group A) stocks rose at the last close.`;
+    if (a.length) ctx.breadth = `<span class="sub2">Breadth:</span> <b>${Math.round(up / a.length * 100)}%</b> of the ${a.length} large, most-traded (group A) stocks rose at the last close (${esc(window.MF.dmy(S.asOf))}).`;
+    ctx.movers = namedMovers(S);
   }
   const regions = scope === 'india' ? REGIONS.slice(0, 1) : REGIONS;
-  el.innerHTML = `<div class="sumhead"><h2>Why markets moved</h2><p class="meta">Prices update every 15 minutes (delayed); themes and headlines come from the last day's news from the sources listed on the News tab. This summary shows what moved and what the news says; it is not advice.</p></div>
-    <div class="sumgrid">${regions.map(r => regionCard(r, N, recent, india)).join('')}</div>
-    ${sectorBlock(S, recent)}`;
+  el.innerHTML = `<div class="sumhead"><h2>Why markets moved</h2><p class="meta">Index moves refresh every few minutes (exchange data may be delayed). The reasons are taken from today's headlines by the sources listed on the News tab, grouped where several outlets report the same thing; click any reason to read the story. This summary reports what moved and what the news says; it is not advice.</p></div>
+    <div class="sumgrid">${regions.map(r => regionCard(r, N, recent, ctx)).join('')}</div>
+    ${sectorBlock(S, N, recent)}`;
 }
+$('sumNews') && document.addEventListener('click', e => { const b = e.target.closest('.sumwrap [data-stock]'); if (b) window.MFS?.open(b.dataset.stock); });
 
 window.addEventListener('mf:view', e => {
   if (e.detail === 'news') render('sumNews', 'all');
