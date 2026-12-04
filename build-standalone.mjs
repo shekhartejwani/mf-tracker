@@ -29,7 +29,8 @@ for (const f of ['extra.css', 'theme.css']) {
   html = html.replace(`<link rel="stylesheet" href="${f}">`, () => `<style>\n${c}\n</style>`);
 }
 // An offline copy is not installable: drop the app manifest; inline the small icon.
-html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
+// Its scripts are inline, so the site's content-security rule (which allows only script files) is removed here.
+html = html.replace(/<!-- Security:[^>]*-->\n?/, '').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, '').replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
   .replace('href="icon.svg"', () => 'href="data:image/svg+xml,' + encodeURIComponent(svgIcon) + '"');
 const boot = `<script>
 window.MF_EMBEDDED = ${await json('funds.json')};
