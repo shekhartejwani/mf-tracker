@@ -65,13 +65,16 @@ const RISK_NOTE = {
   5: 'Maximum growth. Ready for 35%+ falls along the way.',
 };
 
-function allocate(risk, years) {
+const autoGold = (risk, years) => years < 3 ? 0 : risk <= 3 ? 10 : 5;
+function allocate(risk, years, goldPref = 'auto') {
   const eqByRisk = [20, 35, 55, 70, 85][risk - 1];
   const eqCap = years <= 1 ? 0 : years <= 3 ? 20 : years <= 5 ? 50 : years <= 7 ? 70 : 90;
   let eq = Math.min(eqByRisk, eqCap);
-  let gold = years < 3 ? 0 : risk <= 3 ? 10 : 5;
+  // Gold: the suggested share, or exactly what the visitor chose (taken from debt first, then equity).
+  let gold = goldPref === 'auto' || goldPref == null ? autoGold(risk, years) : +goldPref;
   let hyb = risk >= 2 && risk <= 3 && years >= 3 ? 10 : 0;
   let debt = 100 - eq - gold - hyb;
+  if (debt < 0) { eq += debt; debt = 0; }
   const split = { 1: { large: 70, flexi: 30 }, 2: { large: 70, flexi: 30 }, 3: { large: 40, flexi: 35, mid: 25 }, 4: { large: 30, flexi: 30, mid: 25, small: 15 }, 5: { large: 20, flexi: 30, mid: 25, small: 25 } }[risk];
   const dsplit = years <= 1 ? { liquid: 100 } : years <= 3 ? { liquid: 30, corp: 70 } : { corp: 50, psu: 50 };
   const out = {};
@@ -96,14 +99,32 @@ function computeSlotStats() {
     const use5 = r5.length >= 3;
     // Fund that pre-fills a basket: best 5-year CAGR (3-year if too few), among funds with at least 3 years of history.
     const ix = use5 ? i5 : i3;
-    const best = pool.filter(f => f.ret[ix] != null).sort((a, b) => b.ret[ix] - a.ret[ix])[0];
-    slotStats[k] = { n: pool.length, exp: M.median(use5 ? r5 : r3), basis: use5 ? '5Y' : '3Y', best };
+    // Alternatives: funds with enough history and (where known) at least ₹100 Cr under management, scored on
+    // past return (50%), risk-adjusted return / Sharpe (30%) and low cost (20%), each as a rank within the category.
+    const cand = pool.filter(f => f.ret[ix] != null && (f.aum == null || f.aum >= 100));
+    const rank = (val, better) => { const v = cand.map(val).filter(x => x != null).sort((a, b) => a - b); return f => { const x = val(f); if (x == null || v.length < 2) return 0.5; const i = v.findIndex(y => y >= x); const r = i / (v.length - 1); return better === 'high' ? r : 1 - r; }; };
+    const rR = rank(f => f.ret[ix], 'high'), rS = rank(f => f.risk?.[1] ?? null, 'high'), rC = rank(f => f.ter, 'low');
+    const score = f => 0.5 * rR(f) + 0.3 * rS(f) + 0.2 * rC(f);
+    const by = fn => cand.slice().sort(fn)[0];
+    const medRet = M.median(cand.map(f => f.ret[ix]).sort((a, b) => a - b));
+    const picks = [
+      ['Best overall', by((a, b) => score(b) - score(a))],
+      ['Highest return', by((a, b) => b.ret[ix] - a.ret[ix])],
+      ['Best risk-adjusted', by((a, b) => (b.risk?.[1] ?? -9) - (a.risk?.[1] ?? -9))],
+      ['Lowest cost', cand.filter(f => f.ter != null && f.ret[ix] >= (medRet ?? -99)).sort((a, b) => a.ter - b.ter)[0]],
+      ['Largest fund', by((a, b) => (b.aum ?? 0) - (a.aum ?? 0))],
+    ];
+    const opts = [];
+    for (const [tag, f] of picks) { if (!f) continue; const o = opts.find(x => x.f === f); if (o) o.tags.push(tag); else opts.push({ f, tags: [tag] }); }
+    const best = opts[0]?.f;
+    slotStats[k] = { n: pool.length, exp: M.median(use5 ? r5 : r3), basis: use5 ? '5Y' : '3Y', ix, best, opts: opts.slice(0, 4) };
   }
 }
+const chosen = k => { const s = slotStats[k]; return s?.opts?.find(o => o.f.code === plan.pick[k])?.f || s?.best; };
 
-const plan = { risk: 3 };
+const plan = { risk: 3, gold: 'auto', pick: {} };
 function readPlan() {
-  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0) };
+  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0), gold: plan.gold, pick: plan.pick };
 }
 function fv(sip, lump, rate, years) { // monthly SIP at start of month, compounding monthly
   const i = Math.pow(1 + rate, 1 / 12) - 1, n = Math.round(years * 12);
@@ -123,7 +144,12 @@ function renderPlan() {
   $('pYearsO').textContent = p.years + (p.years === 1 ? ' year' : ' years');
   document.querySelectorAll('#pRisk button').forEach(b => b.classList.toggle('on', +b.dataset.r === p.risk));
   $('pRiskNote').textContent = RISK_NOTE[p.risk];
-  const mix = allocate(p.risk, p.years);
+  document.querySelectorAll('#pGold button').forEach(b => b.classList.toggle('on', b.dataset.g === String(p.gold)));
+  const ag = autoGold(p.risk, p.years);
+  $('pGoldNote').textContent = p.gold === 'auto'
+    ? (ag ? `Suggested: ${ag}% in gold. Gold has often held up when shares fell and when the rupee weakened.` : `No gold suggested for ${p.years < 3 ? 'under 3 years: its price can swing a lot over short periods' : 'this plan'}. You can still add some.`)
+    : +p.gold === 0 ? 'No gold in this plan.' : `${p.gold}% in gold${p.years < 3 ? '. Note: gold can swing a lot over periods under 3 years.' : '.'}`;
+  const mix = allocate(p.risk, p.years, p.gold);
   const exp = mix.reduce((a, [k, w]) => a + w / 100 * (slotStats[k].exp ?? 6), 0) / 100;
   const lo = Math.max(exp - 0.03, 0), hi = exp + 0.03;
   const invested = p.sip * 12 * p.years + p.lump;
@@ -156,27 +182,35 @@ function renderPlan() {
   const byAsset = {};
   mix.forEach(([k, w]) => byAsset[SLOTS[k].asset] = (byAsset[SLOTS[k].asset] || 0) + w);
   $('pMixBar').innerHTML = Object.entries(byAsset).map(([a, w]) => `<span style="flex:${w};background:${ASSET_COL[a]}" title="${a} ${w}%">${w >= 9 ? `${a} ${w}%` : ''}</span>`).join('');
-  $('pMix').innerHTML = `<table class="mixt"><thead><tr><th>Category</th><th class="n">Share</th><th class="n">Monthly</th><th class="n">Past median</th><th>Top fund by past return</th></tr></thead><tbody>` +
-    mix.map(([k, w]) => { const s = slotStats[k]; return `<tr>
-      <td><i class="dot" style="background:${ASSET_COL[SLOTS[k].asset]}"></i>${SLOTS[k].name}</td>
-      <td class="n"><b>${w}%</b></td><td class="n">${rupee(p.sip * w / 100)}</td>
-      <td class="n">${s.exp == null ? '–' : s.exp.toFixed(1) + '% <span class="na">' + s.basis + '</span>'}</td>
-      <td class="fundc">${s.best ? `<button class="link" data-code="${s.best.code}">${M.esc(M.shortName(s.best.name))}</button>` : '–'}</td></tr>`; }).join('') + '</tbody></table>';
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  $('pMix').innerHTML = mix.map(([k, w]) => { const s = slotStats[k], ch = chosen(k), per = M.P[s.ix] || s.basis;
+    return `<div class="slot"><div class="slot-h"><span><i class="dot" style="background:${ASSET_COL[SLOTS[k].asset]}"></i><b>${SLOTS[k].name}</b></span>
+      <span class="slot-n"><b>${w}%</b> · ${rupee(p.sip * w / 100)}/month · past median ${s.exp == null ? '–' : s.exp.toFixed(1) + '% a year (' + s.basis + ')'}</span></div>
+      ${s.opts?.length ? `<p class="meta">Pick a fund for this part. ${s.n} funds in this category; these stand out:</p><div class="alts">${s.opts.map(o => { const f = o.f;
+        return `<button type="button" class="alt${f === ch ? ' on' : ''}" data-slot="${k}" data-pick="${f.code}" aria-pressed="${f === ch}">
+          <span class="tags">${o.tags.map(t => `<em>${t}</em>`).join('')}</span><b>${M.esc(M.shortName(f.name))}</b>
+          <span class="am">${per} ${pc(f.ret[s.ix])} a year${f.ter != null ? ' · cost ' + f.ter.toFixed(2) + '%' : ''}${f.risk?.[1] != null ? ' · Sharpe ' + f.risk[1].toFixed(2) : ''}${f.aum ? ' · ₹' + Math.round(f.aum).toLocaleString('en-IN') + ' Cr' : ''}</span>
+          <span class="view" data-code="${f.code}">Details ›</span></button>`; }).join('')}</div>` : '<p class="meta">No fund with enough history in this category yet.</p>'}</div>`; }).join('')
+    + '<p class="meta">Past returns are not a promise. "Best overall" balances past return, return for the risk taken and cost. Tap a fund to choose it; "Details" opens its full page.</p>';
   try { localStorage.setItem('mft:plan', JSON.stringify(p)); } catch {}
 }
 
 function initPlan() {
-  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; } } catch {}
+  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; plan.gold = p.gold ?? 'auto'; plan.pick = p.pick || {}; } } catch {}
   $('planForm').addEventListener('input', renderPlan);
   $('planForm').addEventListener('submit', e => e.preventDefault());
   $('pRisk').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { plan.risk = +b.dataset.r; renderPlan(); } });
-  $('pMix').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) M.openFund(b.dataset.code); });
+  $('pGold').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { plan.gold = b.dataset.g === 'auto' ? 'auto' : +b.dataset.g; renderPlan(); } });
+  $('pMix').addEventListener('click', e => {
+    const v = e.target.closest('.view[data-code]'); if (v) { M.openFund(v.dataset.code); return; }
+    const b = e.target.closest('[data-pick]'); if (b) { plan.pick[b.dataset.slot] = +b.dataset.pick; renderPlan(); }
+  });
   $('pMake').addEventListener('click', () => {
     const p = readPlan();
-    const items = allocate(p.risk, p.years).map(([k, w]) => slotStats[k].best ? { code: slotStats[k].best.code, w } : null).filter(Boolean);
+    const items = allocate(p.risk, p.years, p.gold).map(([k, w]) => chosen(k) ? { code: chosen(k).code, w } : null).filter(Boolean);
     const label = ['Very low', 'Low', 'Moderate', 'High', 'Very high'][p.risk - 1];
     const b = newBasket(`${label} risk · ${p.years}y plan`, items);
-    b.note = 'Pre-filled with the best past-return Direct Growth fund in each category. Swap any fund you prefer.';
+    b.note = 'Pre-filled with the fund you picked in each category of your plan. Swap any fund you prefer.';
     saveBaskets(); location.hash = '#baskets'; selectBasket(b.id);
   });
   new ResizeObserver(() => { if (!$('vPlan').hidden) renderPlan(); }).observe($('pFig'));

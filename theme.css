@@ -222,3 +222,24 @@ dialog::backdrop{background:rgba(11,31,68,.45);backdrop-filter:blur(2px)}
 .why .na{display:block;font-size:12px;font-weight:400}
 .sub2{font-weight:700;color:var(--mute);font-size:13px}
 .sumcard .link{font-weight:700}
+
+/* ---------- planner: gold choice and fund alternatives ---------- */
+.gseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
+.gseg button{padding:0 2px;font-size:13px;min-height:40px}
+.slot{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px}
+.slot-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.slot-h b{font-size:16px}.slot-n{font-size:13.5px;color:var(--mute)}.slot-n b{color:var(--ink);font-size:15px}
+.slot>.meta{margin:6px 0 8px;font-size:13px}
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.alt{position:relative;display:grid;gap:3px;align-content:start;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px 28px;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}
+.alt:hover{border-color:var(--accent)}
+.alt.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent);background:light-dark(#f2fbfa,#0f2421)}
+.alt.on::after{content:"✓ Chosen";position:absolute;bottom:7px;right:12px;font:900 11px Lato,Roboto,Arial,Helvetica,sans-serif;color:var(--accent)}
+.alt b{font-size:14px;line-height:1.25}
+.alt .am{font-size:12px;color:var(--mute)}
+.alt .tags{display:flex;gap:4px;flex-wrap:wrap}
+.alt .tags em{font:700 10.5px Lato,Roboto,Arial,Helvetica,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.03em;background:light-dark(#fff4d6,#3a2c10);color:light-dark(#8a5a00,#fbbf24);border-radius:4px;padding:2px 6px}
+.alt .tags em:first-child{animation:tagflash 1.2s ease-out 2}
+@keyframes tagflash{0%{background:#f59e0b;color:#fff}100%{}}
+.alt .view{position:absolute;left:12px;bottom:7px;font-size:12px;font-weight:700;color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.alt .tags em:first-child{animation:none}}
