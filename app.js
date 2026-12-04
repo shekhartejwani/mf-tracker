@@ -1,4 +1,12 @@
 {
+// Every fresh open starts on the Markets home screen. A reload in the same tab keeps its place, and direct links
+// to a fund (#fund=…), the guide (#guide) or a calculator (#calc?…) still open where they point.
+try {
+  if (!sessionStorage.getItem('mft:open')) {
+    sessionStorage.setItem('mft:open', '1');
+    if (location.hash && !/^#(fund=\d+|guide|calc\?\w+)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  }
+} catch {}
 // ---------- config ----------
 const BASE = window.MF_BASE || '';                     // a standalone copy sets this to the live site's address
 const DATA_URL = BASE + 'data/funds.json';             // built daily from AMFI by build-data.mjs
@@ -131,6 +139,8 @@ function route() {
   window.dispatchEvent(new CustomEvent('mf:view', { detail: view }));
 }
 window.addEventListener('hashchange', route);
+// Show the Markets home straight away (it needs only the small live-prices file); other screens wait for the fund data.
+document.addEventListener('DOMContentLoaded', () => { if (!window.MF && ['', '#', '#home'].includes(location.hash)) route(); });
 function fill(sel, vals, all) { sel.innerHTML = `<option value="">${all}</option>` + vals.map(v => `<option>${esc(v)}</option>`).join(''); }
 function fillSub() {
   const g = $('fGroup').value, cur = $('fSub').value;

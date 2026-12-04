@@ -325,3 +325,6 @@ body:has(dialog[open]) .fmitra{display:none}
 @media (prefers-reduced-motion:reduce){.fm-m,.fmitra .marm,.fmitra .meyes,.fm-b,.fm-x{animation:none}}
 .gdl{display:inline-flex;align-items:center;height:42px;border-radius:999px;padding:0 20px;background:#2dd4bf;color:#0b1f44;font:800 15px Lato,Roboto,Arial,Helvetica,sans-serif;text-decoration:none}
 .gdl::before{content:'⬇';margin-right:8px}
+.glang{display:inline-flex;gap:4px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px;width:max-content;max-width:100%}
+.glang button{border:0;background:transparent;color:#cfe0ff;font:800 14px Lato,Roboto,'Noto Sans Devanagari','Noto Sans Gujarati',Arial,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer}
+.glang button.on{background:#2dd4bf;color:#0b1f44}

@@ -136,8 +136,8 @@ function renderTopFunds() {
 async function renderHome() {
   marketStatus();
   N = await window.MFN?.load(); if (!N) return;
-  renderCards(); renderFx(); renderOther(); renderSectors(); renderTopFunds(); renderWatchMini();
-  renderMovers();
+  renderCards(); renderFx(); renderOther(); renderSectors();
+  if (M) { renderTopFunds(); renderWatchMini(); renderMovers(); } // these need the fund data; drawn again once it arrives
 }
 $('mvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mvK = b.dataset.k; document.querySelectorAll('#mvSeg button').forEach(x => x.classList.toggle('on', x === b)); renderMovers(); });
 async function openSym(sym) {
@@ -376,11 +376,12 @@ window.addEventListener('mf:view', e => {
 });
 window.addEventListener('mf:ready', () => {
   M = window.MF;
+  if (!$('vHome').hidden) renderHome();
   pullFx(); setInterval(pullFx, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullFx(); });
   setInterval(() => { if (!$('vHome').hidden) marketStatus(); }, 60000);
 });
-window.MFL = { quotes(n) { N = n; renderTicker(); if (!$('vHome').hidden && M) { renderCards(); renderFx(); renderOther(); renderSectors(); } } };
+window.MFL = { quotes(n) { N = n; renderTicker(); if (!$('vHome').hidden) { renderCards(); renderFx(); renderOther(); renderSectors(); } } };
 
 // ---------------- install as an app ----------------
 let deferred = null;

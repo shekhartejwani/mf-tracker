@@ -15,7 +15,7 @@ function liveUrl() {
 async function load(force) {
   if (loading && !force) return loading;
   loading = (async () => {
-    const urls = [liveUrl(), (M.BASE || '') + 'data/news.json'].filter(Boolean);
+    const urls = [liveUrl(), (window.MF_BASE || '') + 'data/news.json'].filter(Boolean);
     let got = null;
     for (const u of urls) {
       try { const r = await fetch(u + (u.includes('raw.githubusercontent') ? '?t=' + Math.floor(Date.now() / 60000) : ''), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (!got || j.generatedAt > got.generatedAt) got = j; } } catch {}
@@ -106,6 +106,8 @@ window.addEventListener('mf:view', e => {
   window.MFS?.load().then(S => { if (S?.names) { window.__stockNames = S.names; matchers = buildMatchers(); render(); } });
 });
 window.MFN = { load, fill };
+// Start fetching prices and headlines as soon as all scripts are in (so the ticker code is ready), alongside the fund data.
+document.addEventListener('DOMContentLoaded', () => load());
 }
 
 // "Why markets moved": a plain-language summary per region and per Indian sector, built from today's prices
@@ -313,4 +315,6 @@ window.addEventListener('mf:view', e => {
   if (e.detail === 'stocks') render('sumStk', 'india');
   if (e.detail === 'home') render('sumHome', 'all');
 });
+// The home screen can open before the fund and stock data arrive: fill in the details then.
+window.addEventListener('mf:ready', () => { if (!$('vHome').hidden) render('sumHome', 'all'); });
 }

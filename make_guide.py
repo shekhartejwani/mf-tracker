@@ -136,7 +136,7 @@ LOGO = f'<svg width="54" height="54" viewBox="0 0 32 32"><rect width="32" height
 CSS = f'''
 @page {{ size: 1080px 1350px; margin: 0 }}
 * {{ box-sizing: border-box; margin: 0; padding: 0 }}
-body {{ font-family: Inter, 'Segoe UI', Arial, sans-serif; color: {NAVY}; -webkit-print-color-adjust: exact; print-color-adjust: exact }}
+body {{ font-family: Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Segoe UI', Arial, sans-serif; color: {NAVY}; -webkit-print-color-adjust: exact; print-color-adjust: exact }}
 .pg {{ width: 1080px; height: 1350px; position: relative; overflow: hidden; background: {SOFT}; page-break-after: always; display: flex; flex-direction: column }}
 .hd {{ background: {NAVY}; color: #fff; padding: 40px 56px 34px; position: relative }}
 .hd .brand {{ display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 26px; color: #cfe0ff }}
@@ -180,210 +180,76 @@ def card(name, w=None, h=None, top=0):
     st = (f'width:{w}px;' if w else '') + (f'height:{h}px;' if h else '')
     return f'<div class="card" style="{st}"><img src="{img(name)}" style="margin-top:-{top}px"></div>'
 def steps(items): return '<ol class="steps">' + ''.join(f'<li><span>{t}</span></li>' for t in items) + '</ol>'
-def guide(text, pose='point', size=190): return f'<div class="guide"><div class="bub"><span class="nm">Mitra says</span>{text}</div>{mitra(pose, size)}</div>'
+def guide(text, pose='point', size=190): return f'<div class="guide"><div class="bub"><span class="nm">{T["says"]}</span>{text}</div>{mitra(pose, size)}</div>'
 
 TOTAL = 20
-def page(n, title, sub, body, tip=None, pose='point', chip=None):
-    chip = chip or f'Step {n - 3} of {TOTAL - 4}'
-    return f'''<section class="pg"><div class="hd"><div class="brand">{LOGO}India MF Tracker</div><span class="chip">{chip}</span>
-<h1>{title}</h1><p>{sub}</p></div><div class="bd{' g' if tip else ''}">{body}</div>{guide(tip, pose) if tip else ''}
-<div class="ft"><span>Financial planning <b>made simple</b></span><span><b>{URL}</b></span><span>{n}/{TOTAL}</span></div></section>'''
+from guide_text import LANGS
+T = LANGS['en']
+def page(n, k, body, pose='point', chip=None):
+    c = T[k]; tip = c.get('tip')
+    chip = chip or T['step'].format(i=n - 3, n=TOTAL - 4)
+    return f"""<section class="pg"><div class="hd"><div class="brand">{LOGO}India MF Tracker</div><span class="chip">{chip}</span>
+<h1>{c['title']}</h1><p>{c['sub']}</p></div><div class="bd{' g' if tip else ''}">{body}</div>{guide(tip, pose) if tip else ''}
+<div class="ft"><span>{T['fp_a']} <b>{T['fp_b']}</b></span><span><b>{URL}</b></span><span>{n}/{TOTAL}</span></div></section>"""
 
-
-def build_html():
+def build_html(lang='en'):
+    global T
+    T = LANGS[lang]
+    u = lambda xs: [x.replace('{URL}', URL) for x in xs]
+    st = lambda k: steps(T[k]['steps'])
     P = []
     # 1 cover
-    P.append(f'''<section class="pg" style="background:{NAVY};color:#fff">
-    <div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:40px;font-weight:800">{LOGO.replace('width="54" height="54"','width="84" height="84"')}India MF Tracker</div>
-    <h1 style="font-size:104px;line-height:1.0;margin-top:70px;letter-spacing:-2px">Financial planning<br><span style="color:{TEAL}">made simple.</span></h1>
-    <p style="font-size:36px;color:#cfe0ff;margin-top:34px;line-height:1.35;max-width:820px">Every Indian mutual fund, stock and market in one free app, explained in plain words.</p>
-    <div style="display:flex;gap:14px;margin-top:40px;flex-wrap:wrap">{''.join(f'<span style="background:{NAVY2};border:2px solid {TEAL};color:{TEAL};border-radius:40px;padding:10px 24px;font-size:26px;font-weight:800">{t}</span>' for t in ['100% free','No sign-up','No ads','Updated daily'])}</div></div>
-    <div style="position:absolute;left:72px;bottom:150px;background:#fff;color:{NAVY};border-radius:30px;padding:30px 36px;font-size:31px;line-height:1.4;max-width:600px;box-shadow:0 20px 40px rgba(0,0,0,.25)"><b style="color:{TEAL2};font-size:24px;letter-spacing:.06em">HI, I'M MITRA!</b><br>I'll be your guide. In the next pages I'll show you, step by step, how to use every part of the app.</div>
-    <div style="position:absolute;right:60px;bottom:80px">{mitra('wave', 380)}</div>
-    <div style="position:absolute;left:0;right:0;bottom:0;height:76px;background:{TEAL};color:{NAVY};display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">Open: {URL}</div></section>''')
-
+    P.append(f"""<section class="pg" style="background:{NAVY};color:#fff">
+<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:40px;font-weight:800">{LOGO.replace('width="54" height="54"','width="84" height="84"')}India MF Tracker</div>
+<h1 style="font-size:{104 if lang == 'en' else 96}px;line-height:1.1;margin-top:70px;letter-spacing:-1px">{T['fp_a']}<br><span style="color:{TEAL}">{T['fp_b']}.</span></h1>
+<p style="font-size:36px;color:#cfe0ff;margin-top:34px;line-height:1.4;max-width:820px">{T['cover_p']}</p>
+<div style="display:flex;gap:14px;margin-top:40px;flex-wrap:wrap">{''.join(f'<span style="background:{NAVY2};border:2px solid {TEAL};color:{TEAL};border-radius:40px;padding:10px 24px;font-size:26px;font-weight:800">{t}</span>' for t in T['chips'])}</div></div>
+<div style="position:absolute;left:72px;bottom:150px;background:#fff;color:{NAVY};border-radius:30px;padding:30px 36px;font-size:31px;line-height:1.45;max-width:600px;box-shadow:0 20px 40px rgba(0,0,0,.25)"><b style="color:{TEAL2};font-size:24px;letter-spacing:.06em">{T['hi_t']}</b><br>{T['hi_b']}</div>
+<div style="position:absolute;right:60px;bottom:80px">{mitra('wave', 380)}</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:76px;background:{TEAL};color:{NAVY};display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">{T['open']}: {URL}</div></section>""")
     # 2 what you get
-    tiles = [('₹', 'Every fund, ranked', '8,700+ mutual funds with returns from 1 day to 10 years, fees and risk.'),
-             ('✓', 'In plain words', '“₹1 lakh 5 years ago is worth ₹1.8 lakh today”, not just jargon.'),
-             ('◎', 'Plan your SIP', 'Tell it your amount, years and comfort with risk. Get a ready mix.'),
-             ('%', '7 calculators', 'SIP, lump sum, retirement, goal, SWP, Direct vs Regular, tax.'),
-             ('★', 'Track your money', 'Watchlist and portfolio with your real yearly return (XIRR).'),
-             ('⌂', 'Private by design', 'No login. What you save stays on your own phone.')]
-    P.append(page(2, 'What you get', 'One app for funds, markets and planning',
-      '<div class="col"><div class="grid2">' + ''.join(f'<div class="tile"><div class="ico">{i}</div><h3>{h}</h3><p>{t}</p></div>' for i, h, t in tiles) + '</div></div>',
-      None, chip='Overview') .replace('</div></section>', f'</div><div style="position:absolute;right:30px;bottom:84px">{mitra("thumb",170)}</div></section>', 1) if False else page(2, 'What you get', 'One app for funds, markets and planning',
-      '<div class="col"><div class="grid3">' + ''.join(f'<div class="tile"><div class="ico">{i}</div><h3>{h}</h3><p>{t}</p></div>' for i, h, t in tiles) + f'</div><p class="note" style="font-size:23px">Data comes from official sources (AMFI, BSE) and refreshes on its own every day. Also covers Indian stocks, world markets, commodities and news.</p></div>',
-      'Everything here is free. You don\'t need an account or to give your phone number.', 'thumb', chip='Overview'))
-
+    icons = ['₹', '✓', '◎', '%', '★', '⌂']
+    P.append(page(2, 'p2', '<div class="col"><div class="grid3">' + ''.join(f'<div class="tile"><div class="ico">{i}</div><h3>{h}</h3><p>{t}</p></div>' for i, (h, t) in zip(icons, T['p2']['tiles']))
+        + f'</div><p class="note" style="font-size:23px">{T["p2"]["note"]}</p></div>', 'thumb', chip=T['overview']))
     # 3 install
     def mock(lines):
-        return f'<div class="tile" style="padding:22px 26px">' + ''.join(f'<div style="display:flex;gap:14px;align-items:center;font-size:24px;margin:12px 0"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:{SOFT};border:2px solid #d6deea;display:flex;align-items:center;justify-content:center;font-size:24px">{ic}</span><span>{t}</span></div>' for ic, t in lines) + '</div>'
-    P.append(page(3, 'Install it as an app', 'Free, takes 10 seconds, opens like any app',
-      '<div class="col"><div class="grid2">'
-      f'<div><h3 style="font-size:34px;margin-bottom:12px">Android <span class="tag">Chrome</span></h3>' + mock([('🌐', f'Open <b>{URL}</b>'), ('⋮', 'Tap the <b>⋮ menu</b> (top right)'), ('⊕', 'Tap <b>Install app</b> or <b>Add to Home screen</b>'), ('✓', 'Tap <b>Install</b>. Done!')]) + '</div>'
-      f'<div><h3 style="font-size:34px;margin-bottom:12px">iPhone <span class="tag">Safari</span></h3>' + mock([('🌐', f'Open <b>{URL}</b> in <b>Safari</b>'), ('⇪', 'Tap <b>Share</b> (square with arrow)'), ('⊕', 'Scroll and tap <b>Add to Home Screen</b>'), ('✓', 'Tap <b>Add</b>. Done!')]) + '</div>'
-      f'</div><div class="tile" style="display:flex;gap:24px;align-items:center;max-width:600px">{LOGO.replace("width=\"54\" height=\"54\"","width=\"96\" height=\"96\"")}<div style="font-size:25px;line-height:1.4">Look for this icon on your home screen. On a computer, click <b>Install</b> at the top of the site.</div></div></div>',
-      'Once installed, it opens full screen, with no browser bar, and still updates itself every day.', 'wave', chip='Get started'))
-
-    # 4 markets home
-    P.append(page(4, 'Markets today', 'The home screen: what is happening right now',
-      phone('01_home', 360, 700) + '<div class="col">' + steps([
-        'The <b>live strip</b> at the top keeps moving: Sensex, Nifty, gold, dollar-rupee and more.',
-        'Cards show the <b>main indices</b> with a small chart. Green is up, red is down.',
-        'Use the <b>search bar</b> to find any fund, stock or index by name.',
-        'The bottom bar takes you to <b>Funds, Stocks, News</b> and <b>Mine</b> (your watchlist and portfolio).']) + '</div>',
-      'Tap any index card to see its full chart and how it did over 1 week to 10 years.'))
-
-    # 5 why markets moved
-    P.append(page(5, 'Why did markets move?', 'The real reasons, from today\'s news, in one place',
-      phone('03_why', 360, 700) + '<div class="col">' + steps([
-        'Scroll down on <b>Markets</b> (or open <b>News</b>) to find <b>“Why markets moved”</b>.',
-        'See <b>how many stocks rose</b>, which <b>sectors led or lagged</b> and which <b>big names</b> moved.',
-        'Each reason shows <b>which newspapers</b> reported it. Tap it to read the full story.',
-        'Separate cards for <b>US, Europe, Asia</b> and <b>commodities</b>.']) + '</div>',
-      'Reasons come only from trusted publishers like Mint, Economic Times, BBC and Reuters.'))
-
-    # 6 find a fund
-    P.append(page(6, 'Find the right fund', 'Rank all 8,700+ funds in one tap',
-      phone('04_funds', 360, 700) + '<div class="col">' + steps([
-        'Open <b>Mutual funds</b>. Pick a period at the top: <b>1D, 1W … 1Y, 3Y, 5Y, 10Y</b>.',
-        'Tap a <b>ready-made list</b>: tax savers (ELSS), low-cost index funds, steady funds and more.',
-        'Filter by <b>category, fund house</b> or <b>Direct / Regular</b>, and sort by return, cost or size.',
-        'Tap any fund name to open its details.']) + card('05_presets', 560) + '</div>',
-      'Pick <b>Direct</b> plans: same fund, lower yearly fee, more money for you.'))
-
-    # 7 fund details
-    P.append(page(7, 'Understand any fund', 'Chart, cost and risk on one screen',
-      phone('06_fund', 360, 700) + '<div class="col">' + steps([
-        'See the <b>price chart</b> for 1 week to 10 years. Switch to <b>SIP returns</b> or <b>Rolling returns</b>.',
-        'Green labels like <b>Low cost</b> and <b>Steadier than peers</b> sum it up at a glance.',
-        'Check the <b>yearly fee</b>, <b>fund size</b> and <b>ups and downs</b> compared with similar funds.',
-        'Tap <b>★</b> to add it to your watchlist, or <b>+ Compare</b> to compare it.']) + card('07_facts', 480, 300) + '</div>',
-      'Every number has a one-line explanation under it. No finance degree needed!'))
-
-    # 8 compare
-    P.append(page(8, 'Compare up to 3 funds', 'See which one did better, side by side',
-      phone('09_compare', 360, 700) + '<div class="col">' + steps([
-        'In any fund, tap <b>+ Compare</b>. Do this for up to <b>3 funds</b>.',
-        'A <b>Compare</b> bar appears at the bottom. Tap <b>Compare 3 funds</b>.',
-        'The chart starts all funds at <b>₹100</b>, so the highest line grew the most.',
-        'The table below compares <b>returns, cost and risk</b>. The best value in each row is in bold.']) + card('08_cmpbar', 560) + '</div>',
-      'Comparing two funds from the same category gives the fairest picture.'))
-
-    # 9 plan 1
-    P.append(page(9, 'Plan your investment', 'Turn your monthly SIP into a clear plan',
-      card('10_plan_form', 420) + '<div class="col">' + steps([
-        'Open <b>Plan &amp; calculators</b>. Enter your <b>monthly SIP</b> and any <b>one-time amount</b>.',
-        'Slide to choose <b>how many years</b> you will stay invested.',
-        'Pick how much <b>ups and downs</b> you can handle: <b>Very low</b> to <b>Very high</b>.',
-        'Add a <b>goal amount</b> to see if you are on track.']) + card('11_plan_result', 480) + '</div>',
-      'Shorter time or lower risk means more safe debt funds; longer time means more shares.'))
-
-    # 10 plan 2 mix
-    P.append(page(10, 'Make the mix your own', 'Start from the suggestion, change anything you like',
-      card('12_mix', 420) + '<div class="col">' + steps([
-        'You get a <b>suggested mix</b> based on your risk and years.',
-        'Use <b>− / +</b> to change any share, or type an exact %. The rest adjusts so it stays <b>100%</b>.',
-        'Tap <b>×</b> to remove a part, like gold or mid cap.',
-        'Tap <b>+ Add another category</b>: international, silver, tax saver, arbitrage, gilt and more.']) + card('13_mix_add', 470, 196) + '</div>',
-      'If your mix gets riskier than usual for your settings, I\'ll warn you. Tap <b>Back to suggested</b> to undo.'))
-
-    # 11 plan 3 funds
-    P.append(page(11, 'Pick your funds', 'The best options in every part of your plan',
-      card('14_slot', 440) + '<div class="col">' + steps([
-        'Each part of the plan lists <b>up to 4 standout funds</b>.',
-        'Labels tell you why: <b>Top scored, Highest return, Best risk-adjusted, Lowest cost, Largest fund</b>.',
-        'Tap a fund to <b>choose it</b>. Tap <b>Details</b> to see its full page.',
-        'Tap <b>Turn this into a basket</b> to track your whole plan together.']) + '</div>',
-      '“Top scored” is a score of past numbers only, not a recommendation. Always read the scheme documents.'))
-
-    # 12 calculators
-    P.append(page(12, '7 handy calculators', 'Quick what-if numbers for every money question',
-      phone('15_calc_sip', 360, 700) + '<div class="col">' + steps([
-        '<b>SIP</b>: what a monthly SIP grows to, with a yearly step-up.',
-        '<b>Lump sum</b>: what a one-time investment can become.',
-        '<b>Retirement</b> and <b>Goal</b>: how much to invest each month to get there.',
-        '<b>SWP</b>: how long your money lasts if you withdraw monthly.',
-        '<b>Direct vs Regular</b> and <b>Tax on selling</b>: see the next two pages.']) + '</div>',
-      'Change any number and the result and chart update instantly.', 'thumb'))
-
-    # 13 direct vs regular
-    P.append(page(13, 'Direct vs Regular', 'How much agent commission really costs you',
-      '<div class="col" style="flex:0 0 520px">' + card('16_dvr', 520) + card('16b_dvr_chart', 520) + '</div><div class="col">' + steps([
-        'Enter your <b>SIP</b>, <b>years</b> and both <b>yearly fees</b>.',
-        'See how much <b>less</b> the Regular plan gives you.',
-        'Every Regular fund\'s page shows its <b>own extra cost</b>.']) + '</div>',
-      'Example: ₹10,000 a month for 20 years. Regular can cost you about <b>₹10.8 lakh</b>!'))
-
-    # 14 tax
-    P.append(page(14, 'Tax when you sell', 'Know the tax before you redeem',
-      card('17_tax_form', 420) + '<div class="col">' + steps([
-        'Choose the <b>type of fund</b>: equity, debt, gold/international and so on.',
-        'Enter <b>amount invested</b>, <b>value when you sell</b> and <b>months held</b>.',
-        'Pick your <b>tax slab</b>. Add any equity gains you already took this year.',
-        'See the <b>estimated tax</b> and what you keep.']) + card('17b_tax_res', 480) + '</div>',
-      'It also tells you if <b>waiting a few more months</b> would lower your tax. Rules for FY 2026-27.'))
-
-    # 15 watchlist
-    P.append(page(15, 'Your watchlist', 'Keep an eye on funds and stocks you like',
-      phone('18_watch', 360, 700) + '<div class="col">' + steps([
-        'Tap <b>★</b> on any fund, stock or index to save it.',
-        'Open <b>Mine → Watchlist</b> to see today\'s move and 1-year return together.',
-        'Tap <b>×</b> to remove one.',
-        'Your watchlist also shows on the <b>Markets</b> home screen.']) + '</div>',
-      'Your list is saved only on this phone. Use <b>Backup</b> in Portfolio to move it to another device.', 'thumb'))
-
-    # 16 portfolio
-    P.append(page(16, 'Track your portfolio', 'Your real gain and yearly return in one place',
-      '<div class="col" style="flex:0 0 400px">' + card('19_port_stats', 400) + card('21b_padd', 400) + '</div><div class="col">' + steps([
-        'Open <b>Mine → Portfolio</b>. Under <b>Add a holding</b>, type the fund name.',
-        'Enter the <b>date</b>, <b>amount</b> (and units if you know them). Tap <b>Add</b>.',
-        'See <b>invested, value today, total gain, today\'s change</b> and your <b>yearly return (XIRR)</b>.',
-        'Use <b>Backup</b> to save a file and <b>Restore</b> on a new phone.']) + card('21_port_list', 470, 230) + '</div>',
-      'XIRR is your true yearly return, counting when each rupee went in.'))
-
-    # 17 CAS import
-    P.append(page(17, 'Import all your funds in one go', 'Use your free CAMS / KFintech statement',
-      card('20_cas', 430) + '<div class="col">' + steps([
-        'Get your free <b>Consolidated Account Statement</b> (CAS) from the <b>CAMS</b> or <b>KFintech</b> website. Choose <b>Detailed</b>, from your first investment until today.',
-        'It arrives by <b>email as a PDF</b>, locked with the password you set.',
-        'In <b>Portfolio</b>, tap <b>Choose statement PDF</b> and type the password.',
-        'Check the list and tap <b>Add to my portfolio</b>. All funds and purchase dates come in.']) + '</div>',
-      'The PDF is read <b>on your phone only</b>. Nothing is uploaded anywhere.', 'thumb'))
-
-    # 18 stocks world news
-    P.append(page(18, 'Stocks, world and news', 'The whole market, not just funds',
-      '<div class="col"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">' + ''.join(f'<div><div class="phone" style="padding:8px;border-radius:26px"><div class="scr" style="height:400px;border-radius:20px"><img src="{img(n)}"></div></div><p style="text-align:center;font-weight:800;font-size:25px;margin-top:10px">{t}</p></div>' for n, t in [('22_stocks', 'Stocks'), ('23_world', 'World'), ('24_comm', 'Commodities'), ('25_news', 'News')]) + '</div>' + steps([
-        '<b>Stocks</b>: 4,400+ BSE and NSE stocks, top gainers and losers, every sector.',
-        '<b>World</b>: 20+ global indices, in rupees or local currency.',
-        '<b>Commodities</b>: gold, silver, crude oil and more.',
-        '<b>News</b>: 300+ headlines from trusted sources, updated every few minutes.']) + '</div>',
-      None))
-
-    # 19 fund pages and sharing
-    P.append(page(19, 'Share with friends', 'Every fund has its own page in simple words',
-      phone('27_fundpage', 360, 700) + '<div class="col">' + steps([
-        'In any fund, tap <b>Fund page</b> for a simple summary, like: <b>“₹1 lakh 5 years ago is worth ₹1.8 lakh today”</b>.',
-        'Tap <b>Share on WhatsApp</b> to send it. A neat preview card shows in the chat.',
-        'Browse <b>All fund categories</b> (link at the bottom of the site) for every category ranked.',
-        'Read <b>How we calculate</b> to see where every number comes from.']) + '</div>',
-      'Found something useful? Share the app so your family can plan better too!', 'wave'))
-
+        return '<div class="tile" style="padding:22px 26px">' + ''.join(f'<div style="display:flex;gap:14px;align-items:center;font-size:24px;margin:12px 0"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:{SOFT};border:2px solid #d6deea;display:flex;align-items:center;justify-content:center;font-size:24px">{ic}</span><span>{t}</span></div>' for ic, t in lines) + '</div>'
+    big = LOGO.replace('width="54" height="54"', 'width="96" height="96"')
+    P.append(page(3, 'p3', '<div class="col"><div class="grid2">'
+        + '<div><h3 style="font-size:34px;margin-bottom:12px">Android <span class="tag">Chrome</span></h3>' + mock(list(zip(['🌐', '⋮', '⊕', '✓'], u(T['p3']['and'])))) + '</div>'
+        + '<div><h3 style="font-size:34px;margin-bottom:12px">iPhone <span class="tag">Safari</span></h3>' + mock(list(zip(['🌐', '⇪', '⊕', '✓'], u(T['p3']['ios'])))) + '</div>'
+        + f'</div><div class="tile" style="display:flex;gap:24px;align-items:center;max-width:600px">{big}<div style="font-size:25px;line-height:1.4">{T["p3"]["icon"]}</div></div></div>', 'wave', chip=T['start']))
+    # 4-19: screenshots + steps
+    P.append(page(4, 'p4', phone('01_home', 360, 700) + '<div class="col">' + st('p4') + '</div>'))
+    P.append(page(5, 'p5', phone('03_why', 360, 700) + '<div class="col">' + st('p5') + '</div>'))
+    P.append(page(6, 'p6', phone('04_funds', 360, 700) + '<div class="col">' + st('p6') + card('05_presets', 560) + '</div>'))
+    P.append(page(7, 'p7', phone('06_fund', 360, 700) + '<div class="col">' + st('p7') + card('07_facts', 480, 300) + '</div>'))
+    P.append(page(8, 'p8', phone('09_compare', 360, 700) + '<div class="col">' + st('p8') + card('08_cmpbar', 560) + '</div>'))
+    P.append(page(9, 'p9', card('10_plan_form', 420) + '<div class="col">' + st('p9') + card('11_plan_result', 480) + '</div>'))
+    P.append(page(10, 'p10', card('12_mix', 420) + '<div class="col">' + st('p10') + card('13_mix_add', 470, 196) + '</div>'))
+    P.append(page(11, 'p11', card('14_slot', 440) + '<div class="col">' + st('p11') + '</div>'))
+    P.append(page(12, 'p12', phone('15_calc_sip', 360, 700) + '<div class="col">' + st('p12') + '</div>', 'thumb'))
+    P.append(page(13, 'p13', '<div class="col" style="flex:0 0 520px">' + card('16_dvr', 520) + card('16b_dvr_chart', 520) + '</div><div class="col">' + st('p13') + '</div>'))
+    P.append(page(14, 'p14', card('17_tax_form', 420) + '<div class="col">' + st('p14') + card('17b_tax_res', 480) + '</div>'))
+    P.append(page(15, 'p15', phone('18_watch', 360, 700) + '<div class="col">' + st('p15') + '</div>', 'thumb'))
+    P.append(page(16, 'p16', '<div class="col" style="flex:0 0 400px">' + card('19_port_stats', 400) + card('21b_padd', 400) + '</div><div class="col">' + st('p16') + card('21_port_list', 470, 230) + '</div>'))
+    P.append(page(17, 'p17', card('20_cas', 430) + '<div class="col">' + st('p17') + '</div>', 'thumb'))
+    P.append(page(18, 'p18', '<div class="col"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">' + ''.join(f'<div><div class="phone" style="padding:8px;border-radius:26px"><div class="scr" style="height:400px;border-radius:20px"><img src="{img(n)}"></div></div><p style="text-align:center;font-weight:800;font-size:25px;margin-top:10px">{t}</p></div>' for n, t in zip(['22_stocks', '23_world', '24_comm', '25_news'], T['p18']['labels'])) + '</div>' + st('p18') + '</div>'))
+    P.append(page(19, 'p19', phone('27_fundpage', 360, 700) + '<div class="col">' + st('p19') + '</div>', 'wave'))
     # 20 closing
-    P.append(f'''<section class="pg" style="background:{NAVY};color:#fff">
-    <div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:36px;font-weight:800">{LOGO.replace('width="54" height="54"','width="72" height="72"')}India MF Tracker</div>
-    <h1 style="font-size:84px;line-height:1.05;margin-top:60px">Start now.<br><span style="color:{TEAL}">It's free.</span></h1>
-    <div style="margin-top:44px;background:#fff;color:{NAVY};border-radius:30px;padding:34px 40px;max-width:640px">
-    <div style="font-size:26px;color:#5b6b86">Open in your browser</div><div style="font-size:38px;font-weight:900;color:{TEAL2};margin-top:6px;word-break:break-all">{URL}</div>
-    <div style="font-size:26px;margin-top:20px;line-height:1.45">Then <b>install it as an app</b>:<br>Android: ⋮ menu → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b></div></div>
-    <ul style="list-style:none;margin-top:40px;font-size:28px;line-height:1.7;color:#cfe0ff">
-    <li><b style="color:{TEAL}">✓</b> No sign-up, no ads, no fees</li><li><b style="color:{TEAL}">✓</b> Your data stays on your phone</li><li><b style="color:{TEAL}">✓</b> Official data, updated every day</li></ul></div>
-    <div style="position:absolute;right:50px;bottom:180px">{mitra('wave', 360)}</div>
-    <div style="position:absolute;left:72px;right:72px;bottom:96px;font-size:18px;color:#8fa3c4;line-height:1.45">Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. India MF Tracker is a free educational tool, not registered with SEBI as an investment adviser, and does not give investment advice.</div>
-    <div style="position:absolute;left:0;right:0;bottom:0;height:72px;background:{TEAL};color:{NAVY};display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800">Financial planning made simple</div></section>''')
-
+    E = T['end']
+    P.append(f"""<section class="pg" style="background:{NAVY};color:#fff">
+<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:36px;font-weight:800">{LOGO.replace('width="54" height="54"','width="72" height="72"')}India MF Tracker</div>
+<h1 style="font-size:84px;line-height:1.12;margin-top:60px">{E['h1a']}<br><span style="color:{TEAL}">{E['h1b']}</span></h1>
+<div style="margin-top:44px;background:#fff;color:{NAVY};border-radius:30px;padding:34px 40px;max-width:640px">
+<div style="font-size:26px;color:#5b6b86">{E['open_in']}</div><div style="font-size:38px;font-weight:900;color:{TEAL2};margin-top:6px;word-break:break-all">{URL}</div>
+<div style="font-size:26px;margin-top:20px;line-height:1.5">{E['install']}</div></div>
+<ul style="list-style:none;margin-top:40px;font-size:28px;line-height:1.7;color:#cfe0ff">{''.join(f'<li><b style="color:{TEAL}">✓</b> {b}</li>' for b in E['bullets'])}</ul></div>
+<div style="position:absolute;right:50px;bottom:180px">{mitra('wave', 360)}</div>
+<div style="position:absolute;left:72px;right:72px;bottom:96px;font-size:18px;color:#8fa3c4;line-height:1.5">{E['disc']}</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:72px;background:{TEAL};color:{NAVY};display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800">{T['fp_a']} {T['fp_b']}</div></section>""")
     assert len(P) == TOTAL, len(P)
-    return f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(P)}</body></html>'
+    return f'<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(P)}</body></html>'
 
 
 def prepare_images():
@@ -393,22 +259,28 @@ def prepare_images():
         if n in crops: im = im.crop((0, crops[n][1], im.width, min(im.height, crops[n][3])))
         im.save(G / 'img' / f'{n}.jpg', quality=86, optimize=True)
 
-async def render(html_text):
+async def render(html_text, out):
+    out.mkdir(parents=True, exist_ok=True)
     (G / 'guide.html').write_text(html_text)
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 1080, 'height': 1350})
         await pg.goto((G / 'guide.html').as_uri()); await pg.wait_for_timeout(1500)
-        await pg.pdf(path=str(OUTDIR / 'guide.pdf'), width='1080px', height='1350px', print_background=True, prefer_css_page_size=True)
+        await pg.pdf(path=str(out / 'guide.pdf'), width='1080px', height='1350px', print_background=True, prefer_css_page_size=True)
         els = await pg.query_selector_all('.pg')
         for i, el in enumerate(els):
             png = G / f'p{i+1:02d}.png'; await el.screenshot(path=str(png))
-            Image.open(png).convert('RGB').resize((720, 900), Image.LANCZOS).save(OUTDIR / f'p{i+1:02d}.jpg', quality=82, optimize=True)
+            Image.open(png).convert('RGB').resize((720, 900), Image.LANCZOS).save(out / f'p{i+1:02d}.jpg', quality=82, optimize=True)
         await b.close()
     return len(els)
 
 if __name__ == '__main__':
+    # English in OUT/, Hindi in OUT/hi/, Gujarati in OUT/gu/ (same screenshots, translated text).
     asyncio.run(take_shots(BASE, str(G / 'shots') + '/'))
     prepare_images()
-    n = asyncio.run(render(build_html()))
-    (OUTDIR / 'index.json').write_text(json.dumps({'pages': n, 'pdf': 'guide.pdf'}))
-    print(f'Guide: {n} pages, {(OUTDIR / "guide.pdf").stat().st_size / 1e6:.1f} MB')
+    langs = {}
+    for lang in LANGS:
+        out = OUTDIR if lang == 'en' else OUTDIR / lang
+        n = asyncio.run(render(build_html(lang), out))
+        langs[lang] = {'pages': n, 'pdf': ('' if lang == 'en' else lang + '/') + 'guide.pdf', 'file': LANGS[lang]['file']}
+        print(f'Guide ({lang}): {n} pages, {(out / "guide.pdf").stat().st_size / 1e6:.1f} MB')
+    (OUTDIR / 'index.json').write_text(json.dumps({'pages': langs['en']['pages'], 'pdf': 'guide.pdf', 'langs': langs}))

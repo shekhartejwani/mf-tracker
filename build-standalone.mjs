@@ -33,7 +33,7 @@ for (const f of ['extra.css', 'theme.css']) {
 html = html.replace(/<!-- Security:[^>]*-->\n?/, '').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, '').replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
   .replace('href="icon.svg"', () => 'href="data:image/svg+xml,' + encodeURIComponent(svgIcon) + '"')
   // Statement import needs the PDF reader that only the hosted site has; site pages link to the hosted site.
-  .replace('<script src="cas.js"></script>\n', '')
+  .replace('<script src="cas.js"></script>\n', '').replace('<script src="count.js"></script>\n', '')
   .replace('<a href="c/">', () => `<a href="${site}c/">`).replace('<a href="about.html">', () => `<a href="${site}about.html">`);
 const boot = `<script>
 window.MF_EMBEDDED = ${await json('funds.json')};

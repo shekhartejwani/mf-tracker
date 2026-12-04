@@ -34,28 +34,33 @@ const FEATURES = [
   ['↗', 'Know the market', 'Live indices, stocks, gold, world markets and why markets moved today.', '#home'],
 ];
 
-let pages = 0;
+let pages = 0, langs = null;
+const LANG_NAMES = { en: 'English', hi: 'हिंदी', gu: 'ગુજરાતી' };
+let lang = (() => { try { return localStorage.getItem('mft:glang') || 'en'; } catch { return 'en'; } })();
 async function loadPages() {
-  try { const j = await fetch(BASE + 'guide/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); pages = j?.pages || 0; } catch { pages = 0; }
+  try { const j = await fetch(BASE + 'guide/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); pages = j?.pages || 0; langs = j?.langs || null; } catch { pages = 0; }
+  if (!langs?.[lang]) lang = 'en';
   return pages;
 }
 
 function render() {
   const v = $('vGuide'); if (!v) return;
-  const pdf = BASE + 'guide/guide.pdf';
+  const L = langs?.[lang], dir = BASE + 'guide/' + (lang === 'en' || !L ? '' : lang + '/');
+  const pdf = BASE + 'guide/' + (L?.pdf || 'guide.pdf'), file = L?.file || 'India MF Tracker - User Guide.pdf', n = L?.pages || pages;
+  const langBar = langs ? `<div class="glang" role="group" aria-label="Guide language">${Object.keys(langs).map(k => `<button type="button" data-glang="${k}" class="${k === lang ? 'on' : ''}">${LANG_NAMES[k] || k}</button>`).join('')}</div>` : '';
   v.innerHTML = `
   <section class="band"><div class="ghero">
     <div class="ghero-t"><span class="gkick">Meet Mitra, your guide</span>
       <h2>Financial planning <em>made simple.</em></h2>
       <p>See in 2 minutes how India MF Tracker helps you choose funds, plan your SIP and track your money. Free, no sign-up, no ads.</p>
-      <div class="gbtns">${pages ? `<a class="gdl" href="${pdf}" download="India MF Tracker - User Guide.pdf">Download the guide (PDF)</a>` : ''}
+      ${langBar}<div class="gbtns">${pages ? `<a class="gdl" href="${pdf}" download="${file}">Download the guide (PDF${lang !== 'en' ? ', ' + LANG_NAMES[lang] : ''})</a>` : ''}
         <a class="ghost wa" href="${wa}" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>
     <div class="ghero-m">${mitra('wave', 150)}</div></div></section>
   <section class="band"><h3 class="gh">What it does for you</h3><div class="gfeat">${FEATURES.map(([i, h, t, href]) =>
     `<a class="gf" href="${href}"><span class="gi">${i}</span><b>${h}</b><span>${t}</span><em>Show me →</em></a>`).join('')}</div></section>
   ${pages ? `<section class="band"><h3 class="gh">Step-by-step guide <span class="meta">(swipe)</span></h3>
-    <div class="gpages" tabindex="0" aria-label="Guide pages">${Array.from({ length: pages }, (_, i) =>
-      `<img src="${BASE}guide/p${String(i + 1).padStart(2, '0')}.jpg" alt="Guide page ${i + 1} of ${pages}" loading="${i < 2 ? 'eager' : 'lazy'}" width="720" height="900">`).join('')}</div></section>` : ''}
+    <div class="gpages" tabindex="0" aria-label="Guide pages">${Array.from({ length: n }, (_, i) =>
+      `<img src="${dir}p${String(i + 1).padStart(2, '0')}.jpg" alt="Guide page ${i + 1} of ${n}" loading="${i < 2 ? 'eager' : 'lazy'}" width="720" height="900">`).join('')}</div></section>` : ''}
   <section class="band"><h3 class="gh">Install it as an app</h3><div class="ginst">
     <div class="gtile"><b>Android (Chrome)</b><ol><li>Tap the <b>⋮</b> menu, top right</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li><li>Tap <b>Install</b></li></ol></div>
     <div class="gtile"><b>iPhone (Safari)</b><ol><li>Tap <b>Share</b> (square with an arrow)</li><li>Tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol></div>
@@ -70,6 +75,7 @@ const LINES = [
   'Funds feel confusing? I\'ll make them simple.',
   'Find out what ₹1 lakh in your fund became 💡',
   'SIP, tax, Direct vs Regular… I\'ll show you how.',
+  'Guide now in हिंदी and ગુજરાતી too 📘',
 ];
 let fm, li = 0, timer;
 function floatMitra() {
@@ -93,6 +99,11 @@ const syncFloat = v => fm && (fm.hidden = v === 'guide');
 window.addEventListener('mf:view', e => syncFloat(e.detail));
 syncFloat((location.hash || '').slice(1));
 
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-glang]'); if (!b) return;
+  lang = b.dataset.glang; try { localStorage.setItem('mft:glang', lang); } catch {}
+  render(); $('vGuide').querySelector('.gpages')?.scrollTo({ left: 0 });
+});
 window.addEventListener('mf:view', async e => {
   if (e.detail === 'guide') { if (!$('vGuide').innerHTML) { render(); if (await loadPages()) render(); } }
 });
