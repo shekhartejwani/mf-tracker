@@ -48,7 +48,8 @@ jobs:
           for f in global stocks news; do
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
-          cp index.html style.css extra.css app.js tools.js global.js stocks.js news.js _site/
+          # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
+          cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           cp data/*.json _site/data/
           [ -d data/s ] && cp -r data/s _site/data/ || true
           node build-standalone.mjs _site/data _site/mf-tracker-offline.html
@@ -58,7 +59,7 @@ jobs:
       - name: Check the site before publishing
         # If anything essential is missing, stop here: the last good version of the site stays live.
         run: |
-          for f in index.html style.css extra.css app.js tools.js global.js stocks.js news.js data/funds.json; do
+          for f in index.html style.css extra.css theme.css app.js tools.js global.js stocks.js news.js home.js calc.js data/funds.json; do
             test -s "_site/$f" || { echo "Missing $f - not publishing"; exit 1; }
           done
           node -e 'const d=require("./_site/data/funds.json"); if (!(d.rows && d.rows.length > 5000)) { console.error("Fund data looks incomplete - not publishing"); process.exit(1); }'
