@@ -1,7 +1,7 @@
 // Service worker: lets the site be installed as an app and open quickly.
 // Pages and data always try the network first (so numbers are fresh) and fall back to the last copy when offline.
-const CACHE = 'mft-v2';
-const SHELL = ['./', 'index.html', 'style.css', 'extra.css', 'theme.css', 'app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js', 'home.js', 'calc.js', 'guide.js', 'cas.js', 'icon.svg', 'icon-192.png', 'manifest.webmanifest'];
+const CACHE = 'mft-v3';
+const SHELL = ['./', 'index.html', 'style.css', 'extra.css', 'theme.css', 'app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js', 'home.js', 'calc.js', 'guide.js', 'voice.js', 'voice-text.js', 'cas.js', 'icon.svg', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // Fresh from the network when it answers within 2.5 seconds; otherwise the last saved copy is shown at once

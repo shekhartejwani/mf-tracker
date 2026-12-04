@@ -328,3 +328,24 @@ body:has(dialog[open]) .fmitra{display:none}
 .glang{display:inline-flex;gap:4px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px;width:max-content;max-width:100%}
 .glang button{border:0;background:transparent;color:#cfe0ff;font:800 14px Lato,Roboto,'Noto Sans Devanagari','Noto Sans Gujarati',Arial,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer}
 .glang button.on{background:#2dd4bf;color:#0b1f44}
+
+/* Mitra speaks: 🔊 button, language picker, talking mouth, voice note */
+.glisten{height:40px;border-radius:999px;padding:0 18px;border:2px solid #2dd4bf;background:#0b1f44;color:#2dd4bf;font:800 14.5px Lato,Roboto,Arial,sans-serif;cursor:pointer}
+.mtalk .glisten{background:#2dd4bf;color:#0b1f44}
+.fm-s{position:absolute;right:70px;bottom:2px;width:40px;height:40px;border-radius:50%;border:2.5px solid #2dd4bf;background:#fff;font-size:19px;line-height:1;cursor:pointer;box-shadow:0 6px 14px rgba(11,31,68,.22);animation:fmpop .5s 1.2s both}
+.fmitra.quiet .fm-s{right:52px;width:34px;height:34px;font-size:16px}
+.mtalk .fm-s{background:#2dd4bf;animation:mvpulse 1.2s ease-in-out infinite}
+.fm-p{position:absolute;right:0;bottom:118px;width:250px;background:#fff;color:#0b1f44;border:2.5px solid #2dd4bf;border-radius:16px;padding:12px 14px;box-shadow:0 12px 28px rgba(11,31,68,.22);display:grid;gap:6px;font:700 13px Lato,Roboto,Arial,sans-serif}
+.fm-p[hidden]{display:none}
+.fm-p b{font-size:14.5px}.fm-p span{color:#5b6b86}
+.fm-pl{display:grid;gap:6px}
+.fm-pl button{border:2px solid #d6deea;background:#f4f7fb;color:#0b1f44;border-radius:10px;padding:9px 10px;font:800 15px Lato,Roboto,'Noto Sans Devanagari','Noto Sans Gujarati',Arial,sans-serif;cursor:pointer;text-align:left}
+.fm-pl button.on{border-color:#2dd4bf;background:#e8f7f5}
+.fm-pl button::before{content:'▶ ';color:#0f9488}
+.mtalk .mmouth{transform-box:fill-box;transform-origin:50% 0;animation:mvtalk .28s ease-in-out infinite alternate}
+.mvnote{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,460px);background:#0b1f44;color:#fff;border:2px solid #2dd4bf;border-radius:14px;padding:12px 16px;font:700 14px/1.45 Lato,Roboto,'Noto Sans Devanagari','Noto Sans Gujarati',Arial,sans-serif;box-shadow:0 12px 28px rgba(0,0,0,.3);cursor:pointer}
+.mvnote[hidden]{display:none}
+@keyframes mvtalk{from{transform:scaleY(.6)}to{transform:scaleY(2.1)}}
+@keyframes mvpulse{50%{transform:scale(1.1)}}
+@media (max-width:760px){.fm-s{right:58px}.fm-p{bottom:104px;width:230px}}
+@media (prefers-reduced-motion:reduce){.fm-s,.mtalk .fm-s,.mtalk .mmouth{animation:none}}

@@ -21,7 +21,7 @@ function mitra(pose = 'wave', size = 120) {
   <path d="M106 112 h12 M76 109 l-16 -4 M148 109 l16 -4" stroke="#0b1f44" stroke-width="4" stroke-linecap="round"/>
   <g class="meyes"><circle cx="92" cy="114" r="5" fill="#0b1f44"/><circle cx="134" cy="114" r="5" fill="#0b1f44"/></g>
   <circle cx="76" cy="134" r="7" fill="#f59e8b" opacity=".55"/><circle cx="148" cy="134" r="7" fill="#f59e8b" opacity=".55"/>
-  <path d="M96 134 Q112 150 128 134" fill="none" stroke="#0b1f44" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+  <path class="mmouth" d="M96 134 Q112 150 128 134" fill="none" stroke="#0b1f44" stroke-width="4.5" stroke-linecap="round"/></svg>`;
 }
 
 const wa = `https://wa.me/?text=${encodeURIComponent('📈 India MF Tracker: financial planning made simple. Every Indian mutual fund ranked and explained, a SIP planner, 7 calculators and a portfolio tracker. Free, no sign-up.\n' + SITE + '#guide')}`;
@@ -54,6 +54,7 @@ function render() {
       <h2>Financial planning <em>made simple.</em></h2>
       <p>See in 2 minutes how India MF Tracker helps you choose funds, plan your SIP and track your money. Free, no sign-up, no ads.</p>
       ${langBar}<div class="gbtns">${pages ? `<a class="gdl" href="${pdf}" download="${file}">Download the guide (PDF${lang !== 'en' ? ', ' + LANG_NAMES[lang] : ''})</a>` : ''}
+        ${'speechSynthesis' in window ? '<button type="button" class="glisten" data-glisten>🔊 Listen to the guide</button>' : ''}
         <a class="ghost wa" href="${wa}" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>
     <div class="ghero-m">${mitra('wave', 150)}</div></div></section>
   <section class="band"><h3 class="gh">What it does for you</h3><div class="gfeat">${FEATURES.map(([i, h, t, href]) =>
@@ -76,6 +77,7 @@ const LINES = [
   'Find out what ₹1 lakh in your fund became 💡',
   'SIP, tax, Direct vs Regular… I\'ll show you how.',
   'Guide now in हिंदी and ગુજરાતી too 📘',
+  'Don\'t like reading? Tap 🔊 and I\'ll explain, in English, हिंदी or ગુજરાતી.',
 ];
 let fm, li = 0, timer;
 function floatMitra() {

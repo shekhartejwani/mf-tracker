@@ -24,6 +24,9 @@ window.addEventListener('mf:view', e => { const v = e.detail; if (v === last) re
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) once('app', () => send('app-opened', 'Opened the installed app', true));
 window.addEventListener('appinstalled', () => send('app-installed', 'Installed as an app', true));
 
+// Other moments (for example someone listening to Mitra).
+window.addEventListener('mf:count', e => send(e.detail.p, e.detail.t, true));
+
 // Guide downloads and WhatsApp shares.
 document.addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return;
