@@ -11,7 +11,7 @@ function load() {
     if (!window.MF_STOCKS_EMBEDDED || M.BASE) { try { const r = await fetch((M.BASE || '') + 'data/stocks.json', { cache: 'no-cache' }); if (r.ok) S = await r.json(); } catch {} }
     if (window.MF_STOCKS_EMBEDDED && (!S || window.MF_STOCKS_EMBEDDED.generatedAt > S.generatedAt)) S = window.MF_STOCKS_EMBEDDED;
     if (!S) { $('sMeta').textContent = 'Stock data is not available yet. Run build-stocks.mjs to create data/stocks.json.'; return; }
-    rows = S.rows.map(r => ({ code: r[0], tk: r[1], name: r[2], grp: r[3], sec: r[4], close: r[5], vol: r[6], turn: r[7], ret: r[8], series: r[9], isin: r[10],
+    rows = S.rows.map(r => ({ code: r[0], tk: r[1], name: r[2], grp: r[3], sec: r[4], close: r[5], vol: r[6], turn: r[7], ret: r[8], series: r[9], isin: r[10], hi: r[11] ?? null, lo: r[12] ?? null, prev: r[13] ?? null,
       hay: (r[1] + ' ' + r[2] + ' ' + r[0]).toLowerCase() }));
     const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b));
     $('sSec').innerHTML = '<option value="">All sectors</option>' + secs.map(s => `<option>${M.esc(s)}</option>`).join('');
@@ -84,6 +84,7 @@ function words(r) {
 function openStock(code) {
   const r = rows.find(x => x.code === +code); if (!r) return;
   curS = r;
+  window.dispatchEvent(new CustomEvent('mf:stockopen', { detail: r }));
   const { pct, cls, LABEL, CAGR } = M;
   $('sName').textContent = r.name;
   $('sSub').textContent = `${r.tk} · BSE code ${r.code} · ISIN ${r.isin} · ${r.sec} · BSE group ${r.grp}`;

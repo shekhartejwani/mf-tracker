@@ -21,10 +21,16 @@ const safe = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'
 const json = async f => existsSync(`${dataDir}/${f}`) ? safe(await readFile(`${dataDir}/${f}`, 'utf8')) : 'null';
 
 let html = await read('index.html');
+const svgIcon = await read('icon.svg');
 const css = await read('style.css');
 html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}\n</style>`);
-const extra = await read('extra.css');
-html = html.replace('<link rel="stylesheet" href="extra.css">', () => `<style>\n${extra}\n</style>`);
+for (const f of ['extra.css', 'theme.css']) {
+  const c = await read(f);
+  html = html.replace(`<link rel="stylesheet" href="${f}">`, () => `<style>\n${c}\n</style>`);
+}
+// An offline copy is not installable: drop the app manifest; inline the small icon.
+html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
+  .replace('href="icon.svg"', () => 'href="data:image/svg+xml,' + encodeURIComponent(svgIcon) + '"');
 const boot = `<script>
 window.MF_EMBEDDED = ${await json('funds.json')};
 window.MF_GLOBAL_EMBEDDED = ${await json('global.json')};
@@ -33,7 +39,7 @@ window.MF_NEWS_EMBEDDED = ${await json('news.json')};
 ${site !== '/' ? `window.MF_BASE = ${JSON.stringify(site)};
 window.MF_LIVE_NEWS_URL = ${JSON.stringify(liveNews)};` : ''}
 </script>`;
-for (const f of ['app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js']) {
+for (const f of ['app.js', 'tools.js', 'global.js', 'stocks.js', 'news.js', 'home.js', 'calc.js']) {
   const code = safe(await read(f));
   html = html.replace(`<script src="${f}"></script>`, () => (f === 'app.js' ? boot + '\n' : '') + `<script>\n${code}\n</script>`); // function form: no $-pattern surprises
 }

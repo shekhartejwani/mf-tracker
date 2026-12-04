@@ -63,17 +63,43 @@ async function getFeed([source, url, official, region]) {
 }
 
 // Price snapshot for the ticker strip (Yahoo, delayed ~15 minutes during market hours).
-const QUOTES = [['^BSESN', 'Sensex'], ['^NSEI', 'Nifty 50'], ['^NSEBANK', 'Nifty Bank'], ['INR=X', 'USD/INR'], ['GC=F', 'Gold'], ['SI=F', 'Silver'],
-  ['BZ=F', 'Brent crude'], ['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq'], ['^N225', 'Nikkei 225'], ['^HSI', 'Hang Seng'], ['^FTSE', 'FTSE 100'], ['^GDAXI', 'DAX']];
+// Prices for the ticker, the Markets home page and "Why markets moved": [symbol, name, group].
+const QUOTES = [
+  ['^NSEI', 'Nifty 50', 'India'], ['^BSESN', 'Sensex', 'India'], ['^NSEBANK', 'Nifty Bank', 'India'], ['^NSMIDCP', 'Nifty Next 50', 'India'],
+  ['NIFTY_MIDCAP_100.NS', 'Nifty Midcap 100', 'India'], ['^INDIAVIX', 'India VIX', 'India'],
+  ['^CNXIT', 'Nifty IT', 'Sector'], ['NIFTY_FIN_SERVICE.NS', 'Nifty Financial', 'Sector'], ['^CNXAUTO', 'Nifty Auto', 'Sector'], ['^CNXPHARMA', 'Nifty Pharma', 'Sector'],
+  ['^CNXFMCG', 'Nifty FMCG', 'Sector'], ['^CNXMETAL', 'Nifty Metal', 'Sector'], ['^CNXREALTY', 'Nifty Realty', 'Sector'], ['^CNXENERGY', 'Nifty Energy', 'Sector'],
+  ['^CNXPSUBANK', 'Nifty PSU Bank', 'Sector'], ['^CNXINFRA', 'Nifty Infra', 'Sector'], ['^CNXMEDIA', 'Nifty Media', 'Sector'], ['NIFTY_HEALTHCARE.NS', 'Nifty Healthcare', 'Sector'],
+  ['^CNXCONSUM', 'Nifty Consumption', 'Sector'],
+  ['^GSPC', 'S&P 500', 'World'], ['^IXIC', 'Nasdaq', 'World'], ['^DJI', 'Dow Jones', 'World'], ['^N225', 'Nikkei 225', 'World'], ['^HSI', 'Hang Seng', 'World'],
+  ['^FTSE', 'FTSE 100', 'World'], ['^GDAXI', 'DAX', 'World'],
+  ['INR=X', 'USD/INR', 'Currency'], ['EURINR=X', 'EUR/INR', 'Currency'], ['GBPINR=X', 'GBP/INR', 'Currency'], ['JPYINR=X', 'JPY/INR', 'Currency'],
+  ['AEDINR=X', 'AED/INR', 'Currency'], ['SGDINR=X', 'SGD/INR', 'Currency'], ['AUDINR=X', 'AUD/INR', 'Currency'], ['CNYINR=X', 'CNY/INR', 'Currency'], ['DX-Y.NYB', 'US Dollar Index', 'Currency'],
+  ['GC=F', 'Gold', 'Commodity'], ['SI=F', 'Silver', 'Commodity'], ['BZ=F', 'Brent crude', 'Commodity'], ['CL=F', 'WTI crude', 'Commodity'], ['NG=F', 'Natural gas', 'Commodity'], ['HG=F', 'Copper', 'Commodity'],
+  ['^FVX', 'US 5-year yield', 'Bond'], ['^TNX', 'US 10-year yield', 'Bond'], ['^TYX', 'US 30-year yield', 'Bond'],
+];
 async function quotes() {
-  try {
-    const q = new URLSearchParams({ symbols: QUOTES.map(x => x[0]).join(','), range: '1d', interval: '5m' });
-    const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json(), by = new Map((j.spark?.result || []).map(r => [r.symbol, r.response?.[0]?.meta]));
-    return QUOTES.map(([s, n]) => { const m = by.get(s); if (!m?.regularMarketPrice) return null;
-      const prev = m.chartPreviousClose || m.previousClose; return { sym: s, name: n, price: m.regularMarketPrice, chg: prev ? Math.round((m.regularMarketPrice / prev - 1) * 1e4) / 100 : null, cur: m.currency, t: m.regularMarketTime }; }).filter(Boolean);
-  } catch (e) { console.warn('  quotes:', e.message); return []; }
+  const out = [];
+  // Yahoo's spark endpoint takes up to 20 symbols per call.
+  for (let i = 0; i < QUOTES.length; i += 20) {
+    const part = QUOTES.slice(i, i + 20);
+    try {
+      const q = new URLSearchParams({ symbols: part.map(x => x[0]).join(','), range: '1d', interval: '5m' });
+      const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json(), by = new Map((j.spark?.result || []).map(r => [r.symbol, r.response?.[0]]));
+      for (const [s, n, g] of part) {
+        const r = by.get(s), m = r?.meta; if (!m?.regularMarketPrice) continue;
+        const prev = m.chartPreviousClose || m.previousClose;
+        const closes = (r.indicators?.quote?.[0]?.close || []).filter(v => v != null);
+        const step = Math.max(1, Math.ceil(closes.length / 60));
+        const pts = closes.filter((v, k) => k % step === 0 || k === closes.length - 1).map(v => +v.toPrecision(6));
+        out.push({ sym: s, name: n, group: g, price: m.regularMarketPrice, prev: prev || null, chg: prev ? Math.round((m.regularMarketPrice / prev - 1) * 1e4) / 100 : null, cur: m.currency, t: m.regularMarketTime, pts });
+      }
+    } catch (e) { console.warn('  quotes:', e.message); }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return out;
 }
 
 async function main() {

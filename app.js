@@ -17,7 +17,57 @@ const dmy = s => { const d = new Date(s + 'T00:00:00Z'); return d.toLocaleDateSt
 const shortName = n => n.replace(/\s*[-–]\s*(Direct|Regular|Retail|Institutional)\b.*$/i, '').replace(/\s*[-–]\s*(Growth|IDCW|Dividend)\b.*$/i, '').replace(/\s+/g, ' ').trim();
 
 let D, funds = [], P = [], view = [], shown = PAGE;
-const st = { period: '1Y', mv: 'top' };
+const st = { period: '1Y', mv: 'top', preset: '' };
+
+// ---------- ready-made lists ----------
+const catMed = new Map(); // "sub|period" -> median return of direct growth funds
+function medOf(sub, p) {
+  const k = sub + '|' + p; if (catMed.has(k)) return catMed.get(k);
+  const i = P.indexOf(p), a = funds.filter(f => f.sub === sub && f.plan === 'Direct' && f.opt === 'Growth' && f.ret[i] != null).map(f => f.ret[i]).sort((x, y) => x - y);
+  const m = median(a); catMed.set(k, m); return m;
+}
+const catRisk = new Map();
+function riskAvg(sub, j) {
+  const k = sub + '|' + j; if (catRisk.has(k)) return catRisk.get(k);
+  const a = funds.filter(f => f.sub === sub && f.opt === 'Growth' && f.risk?.[j] != null).map(f => f.risk[j]);
+  const m = a.length >= 5 ? a.reduce((x, y) => x + y, 0) / a.length : null; catRisk.set(k, m); return m;
+}
+const PRESETS = [
+  { k: 'elss', n: 'Tax savers (ELSS)', note: 'Equity funds that qualify for the section 80C deduction (old tax regime), with a 3-year lock-in. Ranked by 3-year return.',
+    set: { fGroup: 'Equity', fSub: 'ELSS', fPlan: 'Direct', fOpt: 'Growth', period: '3Y', sort: 'desc' } },
+  { k: 'index', n: 'Low-cost index funds', note: 'Funds that simply copy a stock market index, with an expense ratio of 0.30% a year or less. Cheapest first.',
+    set: { fGroup: '', fSub: 'Equity Index', fPlan: 'Direct', fOpt: 'Growth', period: '1Y', sort: 'ter' }, pred: f => f.ter != null && f.ter <= 0.3 },
+  { k: 'consistent', n: 'Consistent performers', note: 'Equity funds that beat the median of their category over 1, 3 and 5 years. Ranked by 5-year return.',
+    set: { fGroup: 'Equity', fSub: '', fPlan: 'Direct', fOpt: 'Growth', period: '5Y', sort: 'desc' },
+    pred: f => ['1Y', '3Y', '5Y'].every(p => { const v = f.ret[P.indexOf(p)], m = medOf(f.sub, p); return v != null && m != null && v > m; }) },
+  { k: 'steady', n: 'Steadier equity funds', note: 'Equity funds whose returns swung less than their category average over 3 years, with a better Sharpe ratio (more return per unit of risk).',
+    set: { fGroup: 'Equity', fSub: '', fPlan: 'Direct', fOpt: 'Growth', period: '3Y', sort: 'desc' },
+    pred: f => f.risk && f.risk[0] != null && f.risk[1] != null && riskAvg(f.sub, 0) != null && f.risk[0] < riskAvg(f.sub, 0) && f.risk[1] > riskAvg(f.sub, 1) },
+  { k: 'parking', n: 'Safe parking', note: 'Liquid, overnight and money market funds: very low risk, for emergency money or cash you need within months. Ranked by 1-year return.',
+    set: { fGroup: 'Debt', fSub: '', fPlan: 'Direct', fOpt: 'Growth', period: '1Y', sort: 'desc' }, pred: f => /^(Liquid|Overnight|Money Market)/i.test(f.sub) },
+  { k: 'global', n: 'International funds', note: 'Indian funds that invest abroad. Some have paused new money because of SEBI\'s overseas limit, so check with the fund house.',
+    set: { fGroup: '', fSub: '', fPlan: 'Direct', fOpt: 'Growth', period: '1Y', sort: 'desc' }, pred: f => /overseas/i.test(f.sub) || /nasdaq|s&p ?500|\bus\b|u\.s\.|global|international|world|overseas|china|japan|taiwan/i.test(f.name) },
+  { k: 'big', n: 'Biggest funds', note: 'Funds trusted with the most money by investors (fund size, all plans together).',
+    set: { fGroup: '', fSub: '', fPlan: 'Direct', fOpt: 'Growth', period: '1Y', sort: 'aum' } },
+];
+function setPreset(k) {
+  const pr = PRESETS.find(x => x.k === k);
+  st.preset = pr && st.preset !== k ? k : '';
+  if (st.preset) {
+    const s = pr.set; $('q').value = ''; $('fAmc').value = ''; $('fType').value = 'Open Ended';
+    if ('fGroup' in s) { $('fGroup').value = s.fGroup; fillSub(); }
+    if ('fSub' in s) $('fSub').value = s.fSub;
+    for (const id of ['fPlan', 'fOpt', 'sort']) if (id in s) $(id).value = s[id];
+    if (s.period) st.period = s.period;
+  }
+  shown = PAGE; render();
+}
+function renderPresets() {
+  $('presets').innerHTML = PRESETS.map(p => `<button class="chip${st.preset === p.k ? ' on' : ''}" data-k="${p.k}">${esc(p.n)}</button>`).join('');
+  const pr = PRESETS.find(x => x.k === st.preset);
+  $('presetNote').hidden = !pr;
+  if (pr) $('presetNote').innerHTML = `${esc(pr.note)} <button class="link" data-k="${pr.k}">Clear list</button>`;
+}
 const store = { get(k){ try { return JSON.parse(localStorage.getItem('mft:' + k)); } catch { return null; } }, set(k, v){ try { localStorage.setItem('mft:' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- load ----------
@@ -60,19 +110,21 @@ async function load() {
   $('periods').innerHTML = P.map(p => `<button data-p="${p}">${p}<span>${CAGR.has(p) ? 'CAGR' : 'abs'}</span></button>`).join('');
   window.dispatchEvent(new CustomEvent('mf:data', { detail: funds }));
   render();
-  window.MF = { drawChart, getChart: () => ({ cur, curPts, curRange }), setRange: r => { curRange = r; }, BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
+  window.MF = { setPreset, PRESETS, drawChart, getChart: () => ({ cur, curPts, curRange }), setRange: r => { curRange = r; }, BASE, D, P, funds, byCode: new Map(funds.map(f => [f.code, f])), openFund, LABEL, CAGR, pct, cls, inr, dmy, esc, shortName, store, median, HISTORY_API, histCache, fetchHistory };
   window.dispatchEvent(new Event('mf:ready'));
   route();
 }
 
 // ---------- views (#performance, #stocks, #global, #commodities, #news, #plan, #baskets) ----------
-const VIEWS = { performance: 'vPerf', stocks: 'vStk', global: 'vGlob', commodities: 'vGlob', news: 'vNews', plan: 'vPlan', baskets: 'vBask' };
+const VIEWS = { home: 'vHome', performance: 'vPerf', stocks: 'vStk', global: 'vGlob', commodities: 'vGlob', news: 'vNews', plan: 'vPlan', calc: 'vCalc', watch: 'vWatch', portfolio: 'vPort', baskets: 'vBask' };
 function route() {
-  const v = (location.hash || '#performance').slice(1);
-  const view = VIEWS[v] ? v : 'performance';
+  const v = (location.hash || '#home').slice(1).split('?')[0];
+  const view = VIEWS[v] ? v : 'home';
   for (const id of new Set(Object.values(VIEWS))) $(id).hidden = id !== VIEWS[view];
   $('periods').hidden = view !== 'performance';
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
+  document.querySelectorAll('.tabs a, .bnav a').forEach(a => a.classList.toggle('on', a.dataset.v === view || (a.dataset.grp || '').split(' ').includes(view)));
+  if (route.last && route.last !== view) window.scrollTo(0, 0);
+  route.last = view;
   window.dispatchEvent(new CustomEvent('mf:view', { detail: view }));
 }
 window.addEventListener('hashchange', route);
@@ -87,9 +139,10 @@ function fillSub() {
 // ---------- filter + sort ----------
 function apply() {
   const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const pred = PRESETS.find(x => x.k === st.preset)?.pred;
   const amc = $('fAmc').value, g = $('fGroup').value, sub = $('fSub').value, plan = $('fPlan').value, opt = $('fOpt').value, type = $('fType').value;
   const base = funds.filter(f => (!amc || f.amc === amc) && (!g || f.group === g) && (!sub || f.sub === sub) && (!plan || f.plan === plan)
-    && (!opt || f.opt === opt) && (!type || f.type === type) && q.every(w => f.hay.includes(w)));
+    && (!opt || f.opt === opt) && (!type || f.type === type) && q.every(w => f.hay.includes(w)) && (!pred || pred(f)));
   const i = P.indexOf(st.period), s = $('sort').value;
   const r = f => f.ret[i];
   const sorters = {
@@ -113,6 +166,7 @@ function render() {
   renderMovers(base, i);
   renderCats(base, i);
   renderTable(i);
+  renderPresets();
   store.set('state', { period: st.period, fAmc: $('fAmc').value, fGroup: $('fGroup').value, fSub: $('fSub').value, fPlan: $('fPlan').value, fOpt: $('fOpt').value, fType: $('fType').value, sort: $('sort').value });
 }
 
@@ -174,7 +228,7 @@ function renderTable(i) {
     <td class="n nav">${inr(f.nav)}</td>
     ${f.ret.map((v, k) => `<td class="n p ${cls(v)} ${k === i ? 'sel' : ''}">${pct(v)}</td>`).join('')}</tr>`).join('')
     : `<tr><td colspan="${P.length + 2}" class="empty">No schemes match. Try clearing a filter.</td></tr>`;
-  $('count').textContent = `Showing ${Math.min(shown, view.length).toLocaleString('en-IN')} of ${view.length.toLocaleString('en-IN')} schemes · ranked by ${LABEL[st.period]} return${CAGR.has(st.period) ? ' (CAGR)' : ''}`;
+  $('count').textContent = `Showing ${Math.min(shown, view.length).toLocaleString('en-IN')} of ${view.length.toLocaleString('en-IN')} schemes · ranked by ${{ aum: 'fund size', ter: 'expense ratio, lowest first', name: 'name', nav: 'NAV' }[$('sort').value] || LABEL[st.period] + ' return' + (CAGR.has(st.period) ? ' (CAGR)' : '')}`;
   $('more').hidden = shown >= view.length;
 }
 
@@ -322,7 +376,7 @@ for (const id of ['fAmc','fSub','fPlan','fOpt','fType','sort']) $(id).addEventLi
 $('fGroup').addEventListener('change', () => { fillSub(); shown = PAGE; render(); });
 $('reset').addEventListener('click', () => {
   $('q').value = ''; for (const id of ['fAmc','fGroup','fPlan','fOpt']) $(id).value = '';
-  $('fType').value = 'Open Ended'; $('sort').value = 'desc'; fillSub(); $('fSub').value = ''; shown = PAGE; render();
+  $('fType').value = 'Open Ended'; $('sort').value = 'desc'; fillSub(); $('fSub').value = ''; st.preset = ''; shown = PAGE; render();
 });
 $('periods').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.period = b.dataset.p; shown = PAGE; render(); });
 $('thead').addEventListener('click', e => {
@@ -340,6 +394,8 @@ document.querySelector('.charts').addEventListener('click', e => {
 });
 $('tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-code]'); if (tr) openFund(tr.dataset.code); });
 $('tbody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-code]'); if (tr) openFund(tr.dataset.code); } });
+$('presets').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setPreset(b.dataset.k); });
+$('presetNote').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setPreset(b.dataset.k); });
 $('more').addEventListener('click', () => { shown += PAGE * 2; renderTable(P.indexOf(st.period)); });
 $('dRanges').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; curRange = b.dataset.r; drawChart(); });
 $('dClose').addEventListener('click', () => $('dlg').close());

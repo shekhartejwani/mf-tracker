@@ -128,6 +128,7 @@ const NEWSWORDS = m => m.kind === 'index' ? [m.name, m.country] : m.kind === 'st
 function openMarket(sym) {
   const m = G.markets.find(x => x.sym === sym); if (!m) return;
   curM = m;
+  window.dispatchEvent(new CustomEvent('mf:globalopen', { detail: m }));
   const { pct, cls, LABEL, CAGR, esc } = M;
   $('gName').textContent = m.kind === 'index' ? `${m.name} · ${m.country}` : m.kind === 'commodity' ? `${m.name} futures` : `${m.name}`;
   $('gSub').textContent = m.kind === 'commodity' ? `${m.country} · ${m.region} · priced in ${m.unit} · Yahoo symbol ${m.sym}`

@@ -5,32 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>India MF Tracker</title>
 <meta name="description" content="Track returns of every Indian mutual fund across 1 day to 10 years, plan investments and build fund baskets, from AMFI's official daily NAVs.">
+<meta name="theme-color" content="#0b1f44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<header class="top band">
-  <div class="brand">
-    <h1>Indian funds, stocks and world markets, <span class="nw">every horizon</span></h1>
-    <p class="meta" id="meta">Loading the latest NAVs from AMFI…</p>
+<header class="topbar">
+  <div class="tb-in">
+    <a class="logo" href="#home" aria-label="India MF Tracker home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b1f44"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>India MF Tracker</b><small>Funds · stocks · world markets</small></span>
+    </a>
+    <div class="gsearch" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="gq" type="search" placeholder="Search any fund, stock or index" autocomplete="off" aria-label="Search funds, stocks and indices" aria-controls="gres">
+      <div id="gres" class="gres" role="listbox" hidden></div>
+    </div>
+    <button class="installb" id="installBtn" hidden>Install app</button>
   </div>
-  <div class="ticker" id="ticker" aria-label="Live prices" hidden></div>
+  <div class="tickwrap" id="tickwrap" hidden><span class="livedot" id="liveDot" title="Prices refresh automatically">Live</span><div class="tickvp"><div class="ticker" id="ticker" aria-label="Market prices"></div></div></div>
   <nav class="tabs" aria-label="Sections">
+    <a href="#home" data-v="home">Markets</a>
     <a href="#performance" data-v="performance">Mutual funds</a>
     <a href="#stocks" data-v="stocks">Stocks</a>
-    <a href="#global" data-v="global">Global</a>
+    <a href="#global" data-v="global">World</a>
     <a href="#commodities" data-v="commodities">Commodities</a>
     <a href="#news" data-v="news">News</a>
-    <a href="#plan" data-v="plan">Plan</a>
-    <a href="#baskets" data-v="baskets">Baskets <span id="bCount"></span></a>
+    <a href="#plan" data-v="plan" data-grp="plan calc">Plan &amp; calculators</a>
+    <a href="#watch" data-v="watch" data-grp="watch portfolio baskets">My money <span id="bCount"></span></a>
   </nav>
+  <nav class="subnav" id="subnav" aria-label="Sub-sections" hidden></nav>
   <nav class="periods" id="periods" aria-label="Return period"></nav>
 </header>
 
 <main>
+<div id="vHome" class="view" hidden>
+  <section class="band hhead">
+    <div><h2 class="pageh">Markets today</h2><p class="meta" id="hMeta">Loading prices…</p></div>
+    <span class="mstat" id="mStatus"></span>
+  </section>
+  <section class="band"><div class="icards" id="hIdx"></div></section>
+  <section class="band quick" id="hQuick" aria-label="Quick actions">
+    <a href="#performance" class="qa"><b>Find a fund</b><span>Rank 8,700+ funds by return</span></a>
+    <a href="#performance" class="qa" data-preset="consistent"><b>Ready-made lists</b><span>Tax savers, low-cost index funds…</span></a>
+    <a href="#plan" class="qa"><b>Plan a SIP</b><span>Turn a goal into a monthly plan</span></a>
+    <a href="#calc" class="qa"><b>Calculators</b><span>SIP, lump sum, retirement, SWP</span></a>
+    <a href="#portfolio" class="qa"><b>Track my portfolio</b><span>Value, gain and yearly return</span></a>
+  </section>
+  <section class="band hgrid">
+    <div class="card"><div class="card-h"><h3>Market movers</h3><span class="meta" id="mvMeta"></span></div>
+      <div class="seg mvseg" id="mvSeg" role="group" aria-label="Movers"><button data-k="gain" class="on">Gainers</button><button data-k="lose">Losers</button><button data-k="active">Most active</button><button data-k="hi">52-week high</button><button data-k="lo">52-week low</button></div>
+      <div id="mvList" class="mvlist"></div></div>
+    <div class="card"><div class="card-h"><h3>Sectors today</h3><span class="meta">Nifty sector indices</span></div><div class="heat" id="hSec"></div></div>
+  </section>
+  <section class="band hgrid">
+    <div class="card"><div class="card-h"><h3>Rupee rates <span class="livetag" id="fxLive">live</span></h3><a class="meta" href="https://www.xe.com/currencyconverter/" target="_blank" rel="noopener">Compare on XE ↗</a></div><div id="hFx" class="qtab"></div><p class="meta" id="fxNote"></p></div>
+    <div class="card"><div class="card-h"><h3>Commodities, bonds &amp; world</h3></div><div id="hOther" class="qtab"></div></div>
+  </section>
+  <section class="band sumwrap" id="sumHome" aria-live="polite"></section>
+  <section class="band hgrid">
+    <div class="card"><div class="card-h"><h3>Top funds this year</h3><a class="meta" href="#performance">See all funds →</a></div><div id="hFunds" class="mvlist"></div></div>
+    <div class="card"><div class="card-h"><h3>Your watchlist</h3><a class="meta" href="#watch">Open →</a></div><div id="hWatch" class="mvlist"></div></div>
+  </section>
+</div>
+
 <div id="vPerf" class="view">
+  <section class="band phead"><h2 class="pageh">Mutual funds</h2><p class="meta" id="meta">Loading the latest NAVs from AMFI…</p></section>
+  <section class="band presets" aria-label="Ready-made lists"><span class="plab">Ready-made lists</span><div class="chips" id="presets"></div><p class="meta" id="presetNote" hidden></p></section>
   <section class="band stats" id="stats" aria-live="polite"></section>
 
   <section class="band charts">
@@ -102,6 +149,24 @@
   <p class="band note">How this works: the mix follows common asset-allocation rules (more equity for longer horizons and higher risk; short horizons stay mostly in debt). Expected returns are the median past 5-year annual return of Direct Growth funds in each category, from AMFI data. Past returns are not a promise. The range shows outcomes 3% a year lower and higher. This is an educational tool, not investment advice.</p>
 </div>
 
+
+<div id="vCalc" class="view" hidden>
+  <section class="band phead"><h2 class="pageh">Calculators</h2><p class="meta">Quick what-if numbers. Returns you enter are assumptions, not promises.</p></section>
+  <section class="band"><div class="seg ctabs" id="cTabs" role="tablist"></div></section>
+  <section class="band calc"><form class="planin" id="calcForm" autocomplete="off"></form><div class="planout"><div class="result" id="calcResult"></div><div class="fig" id="calcFig"><svg id="calcSvg" role="img" aria-label="Calculator chart"></svg><div class="tip" id="calcTip" hidden></div></div><p class="meta" id="calcNote"></p></div></section>
+</div>
+
+<div id="vWatch" class="view" hidden>
+  <section class="band phead"><h2 class="pageh">Watchlist</h2><p class="meta">Tap ☆ on any fund, stock or index to add it here. Saved in this browser only.</p></section>
+  <section class="band"><div id="wList"></div></section>
+</div>
+
+<div id="vPort" class="view" hidden>
+  <section class="band phead"><h2 class="pageh">My portfolio</h2><p class="meta">Add what you own to see its value today, your gain and your yearly return. Everything stays in this browser; nothing is sent anywhere.</p></section>
+  <section class="band"><div class="pstats" id="pStats"></div></section>
+  <section class="band"><form class="padd card" id="pAdd" autocomplete="off"></form></section>
+  <section class="band"><div id="pList"></div><div class="pfoot"><button class="ghost sm" id="pExport" type="button">Download backup</button><label class="ghost sm filebtn">Restore backup<input type="file" id="pImport" accept="application/json" hidden></label></div></section>
+</div>
 
 <div id="vGlob" class="view" hidden>
   <section class="band gtop">
@@ -192,6 +257,13 @@
   <p><b>Data:</b> Net asset values come from the <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">Association of Mutual Funds in India (AMFI)</a>, refreshed automatically every day. Fund charts load full daily history live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data. Indian stocks: BSE official end-of-day prices, with split-adjusted history from Yahoo Finance. World markets and commodities: Yahoo Finance (an unofficial free feed). News: headlines and links from established publishers and official regulators only.</p>
   <p>Returns up to 1 year are absolute; 3, 5 and 10 year returns are annualised (CAGR). A fund shows “–” for periods older than the fund. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. Nothing on this site is investment advice.</p>
 </footer>
+<nav class="bnav" aria-label="Main">
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Markets</a>
+  <a href="#performance" data-v="performance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v8l6 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Funds</a>
+  <a href="#stocks" data-v="stocks"><svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V5M15 20v-7M20 20V8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Stocks</a>
+  <a href="#news" data-v="news"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2"/></svg>News</a>
+  <a href="#watch" data-v="watch" data-grp="watch portfolio baskets"><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Mine</a>
+</nav>
 
 <dialog id="dlg" aria-labelledby="dName">
   <div class="dlg">
@@ -262,5 +334,7 @@
 <script src="global.js"></script>
 <script src="stocks.js"></script>
 <script src="news.js"></script>
+<script src="home.js"></script>
+<script src="calc.js"></script>
 </body>
 </html>

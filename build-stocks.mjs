@@ -5,7 +5,7 @@
 // Run: node build-stocks.mjs   (Node 18+, no dependencies)
 
 import { writeFile } from 'node:fs/promises';
-import { UA, PERIODS, history, returns, keyOf, writeSeries, ensureDir, sleep } from './yahoo.mjs';
+import { UA, PERIODS, history, returns, keyOf, writeSeries, ensureDir, sleep, sig } from './yahoo.mjs';
 
 const BHAV = d => `https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_${d}_F_0000.CSV`;
 const GROUPS = { A: 'A (large, most traded)', B: 'B', T: 'T (trade-to-trade)', X: 'X', XT: 'XT', Z: 'Z (non-compliant)', M: 'SME', MT: 'SME' };
@@ -105,8 +105,15 @@ async function main() {
     let ret = PERIODS.map(() => null);
     if (pts) { ret = returns(pts); await writeSeries(dir, key, pts); }
     ret[0] = prev > 0 ? Math.round((close / prev - 1) * 1e4) / 100 : ret[0]; // 1 day: official BSE close vs previous close
+    // 52-week high and low of daily closing prices (history plus today's BSE close).
+    let hi = null, lo = null;
+    if (pts?.length) {
+      const from = pts[pts.length - 1][0] - 365;
+      const yr = pts.filter(p => p[0] >= from).map(p => p[1]).concat(close);
+      if (yr.length >= 150) { hi = sig(Math.max(...yr)); lo = sig(Math.min(...yr)); }
+    }
     out.push([+r.FinInstrmId, r.TckrSymb, titleCase(r.FinInstrmNm), r.SctySrs, sectorOf(r.TckrSymb, r.FinInstrmNm), close, +r.TtlTradgVol || 0,
-      Math.round(+r.TtlTrfVal || 0), ret, pts ? key : null, r.ISIN]);
+      Math.round(+r.TtlTrfVal || 0), ret, pts ? key : null, r.ISIN, hi, lo, prev > 0 ? prev : null]);
   }
   out.sort((a, b) => b[7] - a[7]); // most traded first
   await writeFile(new URL('./data/stocks.json', import.meta.url), JSON.stringify({
@@ -114,7 +121,7 @@ async function main() {
     generatedAt: new Date().toISOString(), asOf: `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}`,
     periods: PERIODS.map(p => p[0]), groups: GROUPS,
     names: Object.fromEntries(Object.entries(BIG).map(([k, v]) => [k, v.slice(1)])),
-    fields: ['code', 'ticker', 'name', 'group', 'sector', 'close', 'volume', 'turnover', 'ret', 'series', 'isin'],
+    fields: ['code', 'ticker', 'name', 'group', 'sector', 'close', 'volume', 'turnover', 'ret', 'series', 'isin', 'high52', 'low52', 'prevClose'],
     rows: out,
   }));
   console.log(`Wrote data/stocks.json — ${out.length} stocks`);

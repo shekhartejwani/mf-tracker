@@ -34,6 +34,7 @@ const safeUrl = u => /^https?:\/\//i.test(u) ? u : '#';
 
 // ---- ticker strip ----
 function ticker() {
+  if (window.MFL) { window.MFL.quotes(N); return; }
   const el = $('ticker'); if (!N?.quotes?.length) { el.hidden = true; return; }
   el.hidden = false;
   const t = Math.max(...N.quotes.map(q => q.t || 0)) * 1000;
@@ -89,7 +90,7 @@ async function fill(el, words, headEl) {
 function init() {
   M = window.MF;
   load();
-  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastLoad > 5 * 60000) load(true); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastLoad > 2 * 60000) load(true); }, 60000);
   $('nTopic').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.topic = b.dataset.t; shown = 40; render(); } });
   $('nSec').addEventListener('change', e => { st.sec = e.target.value; shown = 40; render(); });
   $('nSrc').addEventListener('change', e => { st.src = e.target.value; shown = 40; render(); });
@@ -227,5 +228,6 @@ async function render(target, scope) {
 window.addEventListener('mf:view', e => {
   if (e.detail === 'news') render('sumNews', 'all');
   if (e.detail === 'stocks') render('sumStk', 'india');
+  if (e.detail === 'home') render('sumHome', 'all');
 });
 }
