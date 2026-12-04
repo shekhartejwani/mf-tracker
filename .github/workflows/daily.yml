@@ -49,17 +49,34 @@ jobs:
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
-          cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png og.png _site/
           cp data/*.json _site/data/
           [ -d data/s ] && cp -r data/s _site/data/ || true
           node build-standalone.mjs _site/data _site/mf-tracker-offline.html
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+      - name: Build fund and category pages, sitemap
+        # One plain page per fund and category (readable by Google, with WhatsApp previews), plus about.html.
+        continue-on-error: true
+        run: node build-pages.mjs _site/data _site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Add the PDF reader used by statement import
+        # Mozilla pdf.js, one exact version, used only if it matches npm's published fingerprint. No install scripts run.
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack pdfjs-dist@6.5.438 --silent
+          node -e 'const c=require("crypto"),f=require("fs");const h="sha512-"+c.createHash("sha512").update(f.readFileSync("pdfjs-dist-6.5.438.tgz")).digest("base64");if(h!==process.argv[1]){console.error("pdf.js fingerprint mismatch");process.exit(1)}' "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA=="
+          tar -xzf pdfjs-dist-6.5.438.tgz
+          mkdir -p "$GITHUB_WORKSPACE/_site/vendor"
+          cp package/legacy/build/pdf.min.mjs package/legacy/build/pdf.worker.min.mjs package/LICENSE "$GITHUB_WORKSPACE/_site/vendor/"
+          cp -r package/cmaps package/standard_fonts "$GITHUB_WORKSPACE/_site/vendor/"
       - name: Check the site before publishing
         # If anything essential is missing, stop here: the last good version of the site stays live.
         run: |
-          for f in index.html style.css extra.css theme.css app.js tools.js global.js stocks.js news.js home.js calc.js data/funds.json; do
+          for f in index.html style.css extra.css theme.css app.js tools.js global.js stocks.js news.js home.js calc.js cas.js data/funds.json; do
             test -s "_site/$f" || { echo "Missing $f - not publishing"; exit 1; }
           done
           node -e 'const d=require("./_site/data/funds.json"); if (!(d.rows && d.rows.length > 5000)) { console.error("Fund data looks incomplete - not publishing"); process.exit(1); }'
