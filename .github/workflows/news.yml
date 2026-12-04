@@ -2,7 +2,7 @@ name: Refresh news and ticker
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # every 15 minutes (GitHub may run it a few minutes late)
+    - cron: '*/5 * * * *'    # every 5 minutes, the shortest GitHub allows (runs can start a few minutes late)
   workflow_dispatch:
 
 permissions:
