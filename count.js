@@ -2,7 +2,7 @@
 // Counts: visits to each screen, app installs, opens of the installed app, guide downloads and WhatsApp shares.
 // Switched off until GC is set to the site's GoatCounter code (the part before .goatcounter.com).
 {
-const GC = '';
+const GC = 'mftracker';
 const on = GC && /\.github\.io$|\.[a-z]{2,}$/.test(location.hostname) && !/^(localhost|127\.)/.test(location.hostname) && navigator.sendBeacon;
 const send = (p, t, ev) => {
   if (!on) return;
