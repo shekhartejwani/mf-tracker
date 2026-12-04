@@ -73,10 +73,37 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/_site/vendor"
           cp package/legacy/build/pdf.min.mjs package/legacy/build/pdf.worker.min.mjs package/LICENSE "$GITHUB_WORKSPACE/_site/vendor/"
           cp -r package/cmaps package/standard_fonts "$GITHUB_WORKSPACE/_site/vendor/"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Make the illustrated user guide (PDF and page images)
+        # Screenshots of the freshly built site, laid out as a 20-page guide with Mitra; published at guide/.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter fonts-noto-core >/dev/null 2>&1 || true
+          pip install --quiet playwright==1.63.0 pillow==11.3.0
+          python -m playwright install --with-deps chromium
+          (cd _site && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 2
+          python make_guide.py http://localhost:8000/ _site/guide _site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Keep the previous guide if a new one could not be made
+        run: |
+          if [ ! -s _site/guide/guide.pdf ]; then
+            for d in "" hi/ gu/; do
+              mkdir -p "_site/guide/$d"
+              for f in guide.pdf $(seq -f "p%02g.jpg" 1 20); do curl -fsSL "${SITE_URL%/}/guide/$d$f" -o "_site/guide/$d$f" || rm -f "_site/guide/$d$f"; done
+            done
+            curl -fsSL "${SITE_URL%/}/guide/index.json" -o _site/guide/index.json || rm -f _site/guide/index.json
+          fi
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Check the site before publishing
         # If anything essential is missing, stop here: the last good version of the site stays live.
         run: |
-          for f in index.html style.css extra.css theme.css app.js tools.js global.js stocks.js news.js home.js calc.js cas.js data/funds.json; do
+          for f in index.html style.css extra.css theme.css app.js tools.js global.js stocks.js news.js home.js calc.js cas.js guide.js count.js data/funds.json; do
             test -s "_site/$f" || { echo "Missing $f - not publishing"; exit 1; }
           done
           node -e 'const d=require("./_site/data/funds.json"); if (!(d.rows && d.rows.length > 5000)) { console.error("Fund data looks incomplete - not publishing"); process.exit(1); }'
