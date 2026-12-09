@@ -1,0 +1,40 @@
+/* Bonds tab */
+.bintro{max-width:760px;font-size:14.5px;line-height:1.5}
+.brates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.brc{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:3px}
+.brc span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--mute)}
+.brc b{font-size:24px;font-variant-numeric:tabular-nums}.brc small{font-size:12px;color:var(--mute)}
+.brc.safe{border-top:3px solid #0a8a7a}
+#bdFig{height:260px}
+.lg{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.btab{width:100%}.btab td small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.btab tr[data-sec]{cursor:pointer}.btab tr.on td{background:light-dark(#e8f7f5,#123a37)}
+.btab small.up{color:var(--up)}.btab small.dn{color:var(--dn)}
+.bfilt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.bfilt input,.bfilt select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit;font:inherit}
+.bfilt input{flex:1 1 200px}
+.bmore{margin-top:10px}
+.bopen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.bopen .card{padding:14px}.bopen h3{margin:0 0 8px;font-size:16px}
+.blist2{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px;font-size:14px;line-height:1.45}
+.blist2 small{color:var(--mute)}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--soft);color:var(--mute)}.tag.on{background:light-dark(#e8f7f5,#123a37);color:var(--accent)}
+@media (max-width:560px){.btab th:nth-child(5),.btab td:nth-child(5){display:none}}
+#vBond .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#bdFig.empty{display:none}
+@media (max-width:560px){.btab{font-size:13.5px}.btab th,.btab td{padding:7px 5px}#bdSect .btab th:nth-child(2),#bdSect .btab td:nth-child(2){display:none}}
+
+/* IPOs tab */
+.ipg{margin-bottom:16px}.ipg h3{margin:6px 0 4px;font-size:16px}
+.ipcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:8px}
+.ipc{padding:12px 14px;display:grid;gap:6px;font-size:14px}.ipc small{color:var(--mute);line-height:1.5}
+.iph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.iph b{font-size:15px}
+.isec{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:8px 10px}
+.iplisted{margin:0;font-size:13.5px}
+#vIpo .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#vIpo .link,#vBond .link{color:var(--accent);font-weight:700}
+.ipchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ipchip{display:grid;gap:1px;text-align:left;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.ipchip.on{border-color:var(--accent);background:light-dark(#e8f7f5,#123a37)}.ipchip small{color:var(--mute)}
+.ipbest{font-size:13px;line-height:1.6}
+#vIpo .mgsum{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px}
+@media (max-width:560px){#ipList .btab th:nth-child(3),#ipList .btab td:nth-child(3),#ipSectors .btab th:nth-child(2),#ipSectors .btab td:nth-child(2){display:none}}

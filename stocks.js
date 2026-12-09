@@ -8,9 +8,12 @@ const DAY = 864e5;
 function load() {
   if (loading) return loading;
   loading = (async () => {
-    if (!window.MF_STOCKS_EMBEDDED || M.BASE) { try { const r = await fetch((M.BASE || '') + 'data/stocks.json', { cache: 'no-cache' }); if (r.ok) S = await r.json(); } catch {} }
+    if (!window.MF) await new Promise(r => window.addEventListener('mf:ready', r, { once: true })); // asked for before the fund data is ready (the home page draws early)
+    M = M || window.MF;
+    const base = window.MF?.BASE ?? window.MF_BASE ?? '';
+    if (!window.MF_STOCKS_EMBEDDED || base) { try { const r = await fetch(base + 'data/stocks.json', { cache: 'no-cache' }); if (r.ok) S = await r.json(); } catch {} }
     if (window.MF_STOCKS_EMBEDDED && (!S || window.MF_STOCKS_EMBEDDED.generatedAt > S.generatedAt)) S = window.MF_STOCKS_EMBEDDED;
-    if (!S) { $('sMeta').textContent = 'Stock data is not available yet. Run build-stocks.mjs to create data/stocks.json.'; return; }
+    if (!S) { loading = null; $('sMeta').textContent = 'Stock data is not available yet. Run build-stocks.mjs to create data/stocks.json.'; return; }
     rows = S.rows.map(r => ({ code: r[0], tk: r[1], name: r[2], grp: r[3], sec: r[4], close: r[5], vol: r[6], turn: r[7], ret: r[8], series: r[9], isin: r[10], hi: r[11] ?? null, lo: r[12] ?? null, prev: r[13] ?? null,
       hay: (r[1] + ' ' + r[2] + ' ' + r[0]).toLowerCase() }));
     const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b));
