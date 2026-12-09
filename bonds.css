@@ -38,3 +38,5 @@
 .ipbest{font-size:13px;line-height:1.6}
 #vIpo .mgsum{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px}
 @media (max-width:560px){#ipList .btab th:nth-child(3),#ipList .btab td:nth-child(3),#ipSectors .btab th:nth-child(2),#ipSectors .btab td:nth-child(2){display:none}}
+.iph3{font-size:15px;margin:12px 0 6px}
+#ipgTabs{margin-bottom:8px}
