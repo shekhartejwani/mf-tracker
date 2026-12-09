@@ -40,3 +40,7 @@
 @media (max-width:560px){#ipList .btab th:nth-child(3),#ipList .btab td:nth-child(3),#ipSectors .btab th:nth-child(2),#ipSectors .btab td:nth-child(2){display:none}}
 .iph3{font-size:15px;margin:12px 0 6px}
 #ipgTabs{margin-bottom:8px}
+.ipjump{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ipjump button{font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+.ipjump button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#vIpo section[id^="ipSec"]{scroll-margin-top:70px}

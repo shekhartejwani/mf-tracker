@@ -242,11 +242,12 @@
       <h2 class="gh">IPOs</h2>
       <p class="meta bintro">An IPO is when a company first sells its shares to the public. You can apply through your broker's app or your bank (UPI or ASBA); the money is only blocked, and taken only if you get shares. Below: what is coming, how recent IPOs have actually done, and how each sector is performing. We do not show "grey market premium" (GMP): it comes from unofficial, unregulated trading and SEBI has warned investors not to rely on it.</p>
       <p class="meta" id="ipMeta">Loading IPOs…</p>
+      <div class="ipjump" id="ipJump" role="navigation" aria-label="Jump to"><button data-j="ipSecPipe">India: coming up</button><button data-j="ipSecRecent">India: recent IPOs</button><button data-j="ipSecWorld" class="on">🌍 World: USA, Japan, Hong Kong, Australia</button><button data-j="ipSecSect">Sectors</button><button data-j="ipSecNews">News</button></div>
     </div>
   </section>
-  <section class="band"><div class="panel"><div class="panel-h"><h2>In the pipeline</h2></div><div id="ipPipe"></div>
+  <section class="band" id="ipSecPipe"><div class="panel"><div class="panel-h"><h2>In the pipeline</h2></div><div id="ipPipe"></div>
     <p class="meta">From SEBI's list of offer documents (last 4 months). Price band, dates, lot size, financials and risks are in the RHP: read the "Risk factors" and "Objects of the issue" sections before applying. Small (SME) IPOs file with the stock exchange, not SEBI, so most are not listed here.</p></div></section>
-  <section class="band"><div class="panel">
+  <section class="band" id="ipSecRecent"><div class="panel">
     <div class="panel-h"><h2>Recent IPOs: how they actually did</h2></div>
     <div class="bfilt"><div class="seg" id="ipBoard" role="group" aria-label="Board"><button data-b="main" class="on">Main board</button><button data-b="sme">SME</button><button data-b="all">All</button></div>
       <select id="ipSec" aria-label="Sector"></select>
@@ -256,7 +257,7 @@
     <div class="tw" id="ipList"></div>
     <p class="meta">Companies that started trading on BSE in the last 12 months, compared with their closing price at the end of their first week of trading (not the IPO issue price). A few may be demergers or moves from the SME platform rather than IPOs. Past performance does not predict how a new IPO will do.</p>
   </div></section>
-  <section class="band"><div class="panel">
+  <section class="band" id="ipSecWorld"><div class="panel">
     <div class="panel-h"><h2>IPOs around the world</h2></div>
     <div class="seg" id="ipgTabs" role="group" aria-label="Country"></div>
     <p class="mgsum" id="ipgSum"></p>
@@ -265,8 +266,8 @@
     <div class="tw" id="ipgList"></div>
     <p class="meta" id="ipgNote"></p>
   </div></section>
-  <section class="band"><div class="panel"><div class="panel-h"><h2>How each sector is doing</h2></div><div class="tw" id="ipSectors"></div></div></section>
-  <section class="band"><div class="panel"><div class="panel-h"><h2>IPO news</h2></div><ol class="news compact" id="ipNews"></ol></div></section>
+  <section class="band" id="ipSecSect"><div class="panel"><div class="panel-h"><h2>How each sector is doing</h2></div><div class="tw" id="ipSectors"></div></div></section>
+  <section class="band" id="ipSecNews"><div class="panel"><div class="panel-h"><h2>IPO news</h2></div><ol class="news compact" id="ipNews"></ol></div></section>
   <section class="band"><p class="meta">Sources: SEBI offer documents, BSE prices, and headlines from the site's news sources. This is information, not a recommendation to apply for any IPO. IPO shares can list below the issue price.</p></section>
 </div>
 

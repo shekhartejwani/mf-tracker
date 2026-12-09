@@ -110,6 +110,7 @@ function renderNews() {
 $('vIpo').addEventListener('click', e => {
   const s = e.target.closest('[data-stock]'); if (s) { window.MFS?.open(+s.dataset.stock); return; }
   const c = e.target.closest('.ipchip'); if (c) { st.sec = st.sec === c.dataset.sec ? '' : c.dataset.sec; st.more = false; renderListed(); return; }
+  const j = e.target.closest('[data-j]'); if (j) { $(j.dataset.j)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.id === 'ipMore') { st.more = true; renderListed(); }
   const g = e.target.closest('[data-g]'); if (g) { gst.k = g.dataset.g; gst.more = false; renderGlobal(); return; }
   if (e.target.id === 'ipgMore') { gst.more = true; renderGlobal(); }
