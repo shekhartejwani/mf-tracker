@@ -1,6 +1,6 @@
 {
-  "name": "India MF Tracker",
-  "short_name": "MF Tracker",
+  "name": "FundVaani",
+  "short_name": "FundVaani",
   "description": "Indian mutual funds, stocks and world markets: returns, live prices, news, planner and portfolio.",
   "start_url": "./#home",
   "scope": "./",

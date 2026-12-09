@@ -3,12 +3,12 @@
 # {URL} is replaced with the site's address.
 
 EN = {
-  'lang': 'en', 'file': 'India MF Tracker - User Guide.pdf',
+  'lang': 'en', 'file': 'FundVaani - User Guide.pdf',
   'fp_a': 'Financial planning', 'fp_b': 'made simple',
-  'step': 'Step {i} of {n}', 'overview': 'Overview', 'start': 'Get started', 'says': 'Mitra says',
+  'step': 'Step {i} of {n}', 'overview': 'Overview', 'start': 'Get started', 'says': 'FundVaani says',
   'cover_p': 'Every Indian mutual fund, stock and market in one free app, explained in plain words.',
   'chips': ['100% free', 'No sign-up', 'No ads', 'Updated daily'],
-  'hi_t': "HI, I'M MITRA!", 'hi_b': "I'll be your guide. In the next pages I'll show you, step by step, how to use every part of the app.",
+  'hi_t': "HI, I'M FUNDVAANI!", 'hi_b': "I'll be your guide. In the next pages I'll show you, step by step, how to use every part of the app.",
   'open': 'Open',
   'p2': {'title': 'What you get', 'sub': 'One app for funds, markets and planning',
          'tiles': [('Every fund, ranked', '8,700+ mutual funds with returns from 1 day to 10 years, fees and risk.'),
@@ -122,16 +122,16 @@ EN = {
   'end': {'h1a': 'Start now.', 'h1b': "It's free.", 'open_in': 'Open in your browser',
           'install': 'Then <b>install it as an app</b>:<br>Android: ⋮ menu → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
           'bullets': ['No sign-up, no ads, no fees', 'Your data stays on your phone', 'Official data, updated every day', 'Share any fund\'s page on WhatsApp'],
-          'disc': 'Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. India MF Tracker is a free educational tool, not registered with SEBI as an investment adviser, and does not give investment advice.'},
+          'disc': 'Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. FundVaani is a free educational tool, not registered with SEBI as an investment adviser, and does not give investment advice.'},
 }
 
 HI = {
-  'lang': 'hi', 'file': 'India MF Tracker - User Guide (Hindi).pdf',
+  'lang': 'hi', 'file': 'FundVaani - User Guide (Hindi).pdf',
   'fp_a': 'वित्तीय योजना', 'fp_b': 'अब आसान',
-  'step': 'चरण {i} / {n}', 'overview': 'परिचय', 'start': 'शुरुआत', 'says': 'मित्र कहता है',
+  'step': 'चरण {i} / {n}', 'overview': 'परिचय', 'start': 'शुरुआत', 'says': 'फंडवाणी कहता है',
   'cover_p': 'भारत के हर म्यूचुअल फंड, शेयर और बाज़ार की जानकारी एक मुफ़्त ऐप में, आसान भाषा में।',
   'chips': ['100% मुफ़्त', 'साइन-अप नहीं', 'कोई विज्ञापन नहीं', 'रोज़ अपडेट'],
-  'hi_t': 'नमस्ते, मैं मित्र हूँ!', 'hi_b': 'मैं आपका गाइड हूँ। अगले पन्नों में मैं आपको कदम-दर-कदम बताऊँगा कि ऐप का हर हिस्सा कैसे इस्तेमाल करें।',
+  'hi_t': 'नमस्ते, मैं फंडवाणी हूँ!', 'hi_b': 'मैं आपका गाइड हूँ। अगले पन्नों में मैं आपको कदम-दर-कदम बताऊँगा कि ऐप का हर हिस्सा कैसे इस्तेमाल करें।',
   'open': 'खोलें',
   'p2': {'title': 'आपको क्या मिलता है', 'sub': 'फंड, बाज़ार और योजना, सब एक ऐप में',
          'tiles': [('हर फंड, रैंक के साथ', '8,700+ म्यूचुअल फंड: 1 दिन से 10 साल तक का रिटर्न, फीस और जोखिम।'),
@@ -245,16 +245,16 @@ HI = {
   'end': {'h1a': 'अभी शुरू करें।', 'h1b': 'बिल्कुल मुफ़्त।', 'open_in': 'अपने ब्राउज़र में खोलें',
           'install': 'फिर <b>ऐप की तरह इंस्टॉल करें</b>:<br>Android: ⋮ मेनू → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
           'bullets': ['न साइन-अप, न विज्ञापन, न फीस', 'आपकी जानकारी आपके फ़ोन में रहती है', 'सरकारी आँकड़े, हर दिन अपडेट', 'किसी भी फंड का पेज WhatsApp पर शेयर करें'],
-          'disc': 'म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन है; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें। पिछला प्रदर्शन भविष्य के रिटर्न की गारंटी नहीं है। India MF Tracker एक मुफ़्त शैक्षिक टूल है, SEBI में निवेश सलाहकार के रूप में पंजीकृत नहीं है और निवेश सलाह नहीं देता।'},
+          'disc': 'म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन है; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें। पिछला प्रदर्शन भविष्य के रिटर्न की गारंटी नहीं है। FundVaani एक मुफ़्त शैक्षिक टूल है, SEBI में निवेश सलाहकार के रूप में पंजीकृत नहीं है और निवेश सलाह नहीं देता।'},
 }
 
 GU = {
-  'lang': 'gu', 'file': 'India MF Tracker - User Guide (Gujarati).pdf',
+  'lang': 'gu', 'file': 'FundVaani - User Guide (Gujarati).pdf',
   'fp_a': 'નાણાકીય આયોજન', 'fp_b': 'હવે સરળ',
-  'step': 'પગલું {i} / {n}', 'overview': 'પરિચય', 'start': 'શરૂઆત', 'says': 'મિત્ર કહે છે',
+  'step': 'પગલું {i} / {n}', 'overview': 'પરિચય', 'start': 'શરૂઆત', 'says': 'ફંડવાણી કહે છે',
   'cover_p': 'ભારતના દરેક મ્યુચ્યુઅલ ફંડ, શેર અને બજારની માહિતી એક મફત એપમાં, સરળ ભાષામાં.',
   'chips': ['100% મફત', 'સાઇન-અપ નહીં', 'કોઈ જાહેરાત નહીં', 'રોજ અપડેટ'],
-  'hi_t': 'નમસ્તે, હું મિત્ર છું!', 'hi_b': 'હું તમારો ગાઇડ છું. આગળનાં પાનાંમાં હું તમને પગલે-પગલે બતાવીશ કે એપનો દરેક ભાગ કેવી રીતે વાપરવો.',
+  'hi_t': 'નમસ્તે, હું ફંડવાણી છું!', 'hi_b': 'હું તમારો ગાઇડ છું. આગળનાં પાનાંમાં હું તમને પગલે-પગલે બતાવીશ કે એપનો દરેક ભાગ કેવી રીતે વાપરવો.',
   'open': 'ખોલો',
   'p2': {'title': 'તમને શું મળે છે', 'sub': 'ફંડ, બજાર અને આયોજન, બધું એક એપમાં',
          'tiles': [('દરેક ફંડ, રેન્ક સાથે', '8,700+ મ્યુચ્યુઅલ ફંડ: 1 દિવસથી 10 વર્ષ સુધીનું વળતર, ફી અને જોખમ.'),
@@ -368,7 +368,7 @@ GU = {
   'end': {'h1a': 'હમણાં શરૂ કરો.', 'h1b': 'બિલકુલ મફત.', 'open_in': 'તમારા બ્રાઉઝરમાં ખોલો',
           'install': 'પછી <b>એપની જેમ ઇન્સ્ટોલ કરો</b>:<br>Android: ⋮ મેનુ → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
           'bullets': ['ન સાઇન-અપ, ન જાહેરાત, ન ફી', 'તમારી માહિતી તમારા ફોનમાં રહે છે', 'સત્તાવાર આંકડા, દરરોજ અપડેટ', 'કોઈ પણ ફંડનું પેજ WhatsApp પર શેર કરો'],
-          'disc': 'મ્યુચ્યુઅલ ફંડ રોકાણ બજારનાં જોખમોને આધીન છે; સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો. ભૂતકાળનું પ્રદર્શન ભવિષ્યના વળતરની ગેરંટી નથી. India MF Tracker એક મફત શૈક્ષણિક સાધન છે, SEBI માં રોકાણ સલાહકાર તરીકે નોંધાયેલું નથી અને રોકાણ સલાહ આપતું નથી.'},
+          'disc': 'મ્યુચ્યુઅલ ફંડ રોકાણ બજારનાં જોખમોને આધીન છે; સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો. ભૂતકાળનું પ્રદર્શન ભવિષ્યના વળતરની ગેરંટી નથી. FundVaani એક મફત શૈક્ષણિક સાધન છે, SEBI માં રોકાણ સલાહકાર તરીકે નોંધાયેલું નથી અને રોકાણ સલાહ આપતું નથી.'},
 }
 
 NEW = {
@@ -465,7 +465,7 @@ NEW2 = {
                     '<b>IPOs</b>: every company in the pipeline shows how its sector has done in a year and 3 months, and the best stocks in it.',
                     '<b>Bonds</b> by sector and the <b>Global</b> plan\'s sector funds show the same picture for fixed income and other markets.'],
           'tip': 'A strong sector can still hold weak companies, and a weak sector can be cheap. Use sector trends to ask better questions, not as a buy signal.'},
-  'pck': {'title': 'Make better decisions', 'sub': "Mitra's 5-step checklist before you invest",
+  'pck': {'title': 'Make better decisions', 'sub': "FundVaani's 5-step checklist before you invest",
           'steps': ['<b>Goal and time first</b>: use <b>Plan</b> to match your mix to how many years you can stay invested.',
                     '<b>Compare, don\'t chase</b>: look at cost, consistency over 3–5 years and ups and downs, not just last year\'s return.',
                     '<b>Check the context</b>: read the <b>News</b> and <b>sector performance</b> to understand why something has moved.',
@@ -486,7 +486,7 @@ NEW2 = {
                     '<b>IPOs</b>: आने वाली हर कंपनी के साथ दिखता है कि उसके सेक्टर ने एक साल और 3 महीने में कैसा किया, और उसके सबसे अच्छे शेयर।',
                     'सेक्टर के हिसाब से <b>Bonds</b> और <b>Global</b> योजना के सेक्टर फंड यही तस्वीर फिक्स्ड इनकम और दूसरे बाज़ारों के लिए दिखाते हैं।'],
           'tip': 'मज़बूत सेक्टर में भी कमज़ोर कंपनियाँ हो सकती हैं, और कमज़ोर सेक्टर सस्ता हो सकता है। सेक्टर के रुझान से बेहतर सवाल पूछें, इसे खरीदने का संकेत न मानें।'},
-  'pck': {'title': 'बेहतर फ़ैसले लें', 'sub': 'निवेश से पहले मित्र की 5 कदम वाली चेकलिस्ट',
+  'pck': {'title': 'बेहतर फ़ैसले लें', 'sub': 'निवेश से पहले फंडवाणी की 5 कदम वाली चेकलिस्ट',
           'steps': ['<b>पहले लक्ष्य और समय</b>: <b>Plan</b> से अपना मिक्स इस हिसाब से बनाएँ कि आप कितने साल निवेश रख सकते हैं।',
                     '<b>तुलना करें, पीछा नहीं</b>: सिर्फ़ पिछले साल का रिटर्न नहीं, बल्कि खर्च, 3–5 साल की स्थिरता और उतार-चढ़ाव देखें।',
                     '<b>संदर्भ समझें</b>: कोई चीज़ क्यों बदली, यह समझने के लिए <b>News</b> और <b>सेक्टर का प्रदर्शन</b> देखें।',
@@ -507,7 +507,7 @@ NEW2 = {
                     '<b>IPOs</b>: આવનારી દરેક કંપની સાથે દેખાય છે કે તેના સેક્ટરે એક વર્ષ અને 3 મહિનામાં કેવું કર્યું, અને તેના સૌથી સારા શેર.',
                     'સેક્ટર પ્રમાણે <b>Bonds</b> અને <b>Global</b> યોજનાના સેક્ટર ફંડ આ જ ચિત્ર ફિક્સ્ડ ઇન્કમ અને બીજાં બજારો માટે બતાવે છે.'],
           'tip': 'મજબૂત સેક્ટરમાં પણ નબળી કંપનીઓ હોઈ શકે, અને નબળું સેક્ટર સસ્તું હોઈ શકે. સેક્ટરના વલણથી સારા પ્રશ્નો પૂછો, તેને ખરીદીનો સંકેત ન માનો.'},
-  'pck': {'title': 'વધુ સારા નિર્ણય લો', 'sub': 'રોકાણ પહેલાં મિત્રની 5 પગલાંની ચેકલિસ્ટ',
+  'pck': {'title': 'વધુ સારા નિર્ણય લો', 'sub': 'રોકાણ પહેલાં ફંડવાણીની 5 પગલાંની ચેકલિસ્ટ',
           'steps': ['<b>પહેલાં લક્ષ્ય અને સમય</b>: <b>Plan</b> થી તમારું મિક્સ એ પ્રમાણે બનાવો કે તમે કેટલાં વર્ષ રોકાણ રાખી શકો.',
                     '<b>સરખામણી કરો, પીછો નહીં</b>: ફક્ત ગયા વર્ષનું વળતર નહીં, પણ ખર્ચ, 3–5 વર્ષની સ્થિરતા અને ચઢ-ઉતાર જુઓ.',
                     '<b>સંદર્ભ સમજો</b>: કોઈ વસ્તુ કેમ બદલાઈ તે સમજવા <b>News</b> અને <b>સેક્ટરનું પ્રદર્શન</b> જુઓ.',

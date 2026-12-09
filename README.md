@@ -1,4 +1,4 @@
-# India MF Tracker
+# FundVaani
 
 A free website for Indian investors that works on desktop and phone and refreshes itself every day.
 

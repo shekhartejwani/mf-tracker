@@ -47,7 +47,7 @@ function talking(on, who) {
   active = on ? who : null;
   document.documentElement.classList.toggle('mtalk', on);
   document.querySelectorAll('[data-glisten]').forEach(b => b.textContent = on && who === 'guide' ? '⏹ Stop' : '🔊 Listen to the guide');
-  const fs = document.querySelector('.fm-s'); if (fs) { fs.textContent = on && who === 'screen' ? '⏹' : '🔊'; fs.setAttribute('aria-label', on ? 'Stop Mitra' : 'Listen: Mitra explains this screen'); }
+  const fs = document.querySelector('.fm-s'); if (fs) { fs.textContent = on && who === 'screen' ? '⏹' : '🔊'; fs.setAttribute('aria-label', on ? 'Stop FundVaani' : 'Listen: FundVaani explains this screen'); }
 }
 function stop() { gen++; try { S.cancel(); } catch {} talking(false); }
 async function speak(list, lang, who, onItem) {
@@ -84,16 +84,16 @@ let view = (location.hash || '#home').slice(1).split(/[?=]/)[0] || 'home';
 const fm = document.querySelector('.fmitra');
 if (fm) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fm-s'; b.textContent = '🔊';
-  b.setAttribute('aria-label', 'Listen: Mitra explains this screen'); b.title = 'Listen: Mitra explains this screen';
+  b.setAttribute('aria-label', 'Listen: FundVaani explains this screen'); b.title = 'Listen: FundVaani explains this screen';
   const p = document.createElement('div'); p.className = 'fm-p'; p.hidden = true;
-  p.innerHTML = `<b>🔊 Mitra explains this screen</b><span>Choose a language</span><div class="fm-pl">${Object.keys(NAMES).map(k => `<button type="button" data-vlang="${k}">${NAMES[k]}</button>`).join('')}</div>`;
+  p.innerHTML = `<b>🔊 FundVaani explains this screen</b><span>Choose a language</span><div class="fm-pl">${Object.keys(NAMES).map(k => `<button type="button" data-vlang="${k}">${NAMES[k]}</button>`).join('')}</div>`;
   fm.append(b, p);
   b.addEventListener('click', e => { e.stopPropagation(); if (active) { stop(); p.hidden = true; return; } p.querySelectorAll('[data-vlang]').forEach(x => x.classList.toggle('on', x.dataset.vlang === getLang())); p.hidden = !p.hidden; });
   p.addEventListener('click', async e => {
     const x = e.target.closest('[data-vlang]'); if (!x) return;
     const lang = x.dataset.vlang; setLang(lang); p.hidden = true;
-    try { const W = await loadWords(); speak([(W[lang] || W.en).screens[view] || (W[lang] || W.en).pages[1]], lang, 'screen'); count('mitra-listen-screen', 'Listened to Mitra (screen, ' + NAMES[lang] + ')'); }
-    catch { note('Could not load Mitra\'s voice text. Check your internet and try again.'); }
+    try { const W = await loadWords(); speak([(W[lang] || W.en).screens[view] || (W[lang] || W.en).pages[1]], lang, 'screen'); count('mitra-listen-screen', 'Listened to FundVaani (screen, ' + NAMES[lang] + ')'); }
+    catch { note('Could not load FundVaani\'s voice text. Check your internet and try again.'); }
   });
   document.addEventListener('click', e => { if (!p.hidden && !e.target.closest('.fm-p,.fm-s')) p.hidden = true; });
 }
@@ -112,7 +112,7 @@ document.addEventListener('click', async e => {
       if (im) g.scrollTo({ left: im.offsetLeft - g.offsetLeft, behavior: 'smooth' });
     });
     count('mitra-listen-guide', 'Listened to the guide (' + NAMES[lang] + ')');
-  } catch { note('Could not load Mitra\'s voice text. Check your internet and try again.'); }
+  } catch { note('Could not load FundVaani\'s voice text. Check your internet and try again.'); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && active) stop(); });
 window.addEventListener('pagehide', stop);

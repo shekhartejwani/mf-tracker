@@ -24,7 +24,7 @@ function mitra(pose = 'wave', size = 120) {
   <path class="mmouth" d="M96 134 Q112 150 128 134" fill="none" stroke="#0b1f44" stroke-width="4.5" stroke-linecap="round"/></svg>`;
 }
 
-const wa = `https://wa.me/?text=${encodeURIComponent('📈 India MF Tracker: financial planning made simple. Every Indian mutual fund ranked and explained, a SIP planner, 7 calculators and a portfolio tracker. Free, no sign-up.\n' + SITE + '#guide')}`;
+const wa = `https://wa.me/?text=${encodeURIComponent('📈 FundVaani: financial planning made simple. Every Indian mutual fund ranked and explained, a SIP planner, 7 calculators and a portfolio tracker. Free, no sign-up.\n' + SITE + '#guide')}`;
 const FEATURES = [
   ['₹', 'Find the right fund', 'All 8,700+ funds ranked by return, cost and risk, with ready-made lists.', '#performance'],
   ['✓', 'Understand it simply', '“₹1 lakh 5 years ago is worth ₹1.8 lakh today”: every number in plain words.', '#performance'],
@@ -46,13 +46,13 @@ async function loadPages() {
 function render() {
   const v = $('vGuide'); if (!v) return;
   const L = langs?.[lang], dir = BASE + 'guide/' + (lang === 'en' || !L ? '' : lang + '/');
-  const pdf = BASE + 'guide/' + (L?.pdf || 'guide.pdf'), file = L?.file || 'India MF Tracker - User Guide.pdf', n = L?.pages || pages;
+  const pdf = BASE + 'guide/' + (L?.pdf || 'guide.pdf'), file = L?.file || 'FundVaani - User Guide.pdf', n = L?.pages || pages;
   const langBar = langs ? `<div class="glang" role="group" aria-label="Guide language">${Object.keys(langs).map(k => `<button type="button" data-glang="${k}" class="${k === lang ? 'on' : ''}">${LANG_NAMES[k] || k}</button>`).join('')}</div>` : '';
   v.innerHTML = `
   <section class="band"><div class="ghero">
-    <div class="ghero-t"><span class="gkick">Meet Mitra, your guide</span>
+    <div class="ghero-t"><span class="gkick">Meet FundVaani, your guide</span>
       <h2>Financial planning <em>made simple.</em></h2>
-      <p>See in 2 minutes how India MF Tracker helps you choose funds, plan your SIP and track your money. Free, no sign-up, no ads.</p>
+      <p>See in 2 minutes how FundVaani helps you choose funds, plan your SIP and track your money. Free, no sign-up, no ads.</p>
       ${langBar}<div class="gbtns">${pages ? `<a class="gdl" href="${pdf}" download="${file}">Download the guide (PDF${lang !== 'en' ? ', ' + LANG_NAMES[lang] : ''})</a>` : ''}
         ${'speechSynthesis' in window ? '<button type="button" class="glisten" data-glisten>🔊 Listen to the guide</button>' : ''}
         <a class="ghost wa" href="${wa}" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>
@@ -66,12 +66,12 @@ function render() {
     <div class="gtile"><b>Android (Chrome)</b><ol><li>Tap the <b>⋮</b> menu, top right</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li><li>Tap <b>Install</b></li></ol></div>
     <div class="gtile"><b>iPhone (Safari)</b><ol><li>Tap <b>Share</b> (square with an arrow)</li><li>Tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol></div>
     <div class="gtile"><b>Computer</b><ol><li>Click <b>Install app</b> at the top of the site, or the install icon in the address bar</li></ol></div></div>
-    <p class="meta">India MF Tracker is a free educational tool and does not give investment advice. Mutual fund investments are subject to market risks.</p></section>`;
+    <p class="meta">FundVaani is a free educational tool and does not give investment advice. Mutual fund investments are subject to market risks.</p></section>`;
 }
 
 // ---- floating, animated Mitra on every screen: tap him for the tour and the PDF guide ----
 const LINES = [
-  'Hi, I\'m Mitra! 👋 Want your money to work smarter?',
+  'Hi, I\'m FundVaani! 👋 Want your money to work smarter?',
   'Tap me: a 2-minute tour + free PDF guide 📘',
   'Funds feel confusing? I\'ll make them simple.',
   'Find out what ₹1 lakh in your fund became 💡',

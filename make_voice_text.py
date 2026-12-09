@@ -1,11 +1,11 @@
-# Builds voice-text.js: what Mitra says aloud (guide pages and "explain this screen"), in English, Hindi and Gujarati.
+# Builds voice-text.js: what FundVaani says aloud (guide pages and "explain this screen"), in English, Hindi and Gujarati.
 # The words come from guide_text.py, so the spoken and printed guides always match.
 # Run after changing guide_text.py:  python3 make_voice_text.py
 import json, re
 from guide_text import LANGS, ORDER
 
 def clean(s):
-    s = s.replace('{URL}', 'India MF Tracker').replace('<br>', ' ').replace('&amp;', '&')
+    s = s.replace('{URL}', 'FundVaani').replace('<br>', ' ').replace('&amp;', '&')
     s = re.sub(r'<[^>]+>', '', s)
     s = re.sub(r'[“”"★⋮⊕⇪→▾📘👋💡✓]', '', s).replace('−', 'minus').replace(' / ', ' or ')
     s = re.sub(r'\(\s*\)', '', s)
@@ -39,6 +39,6 @@ for lang, T in LANGS.items():
     out[lang] = {'pages': pages, 'screens': {v: ' '.join(page(T, k) for k in ks) for v, ks in SCREENS.items()}}
 
 with open('voice-text.js', 'w', encoding='utf-8') as f:
-    f.write('// What Mitra says aloud. Made by make_voice_text.py from guide_text.py; edit those, not this file.\n')
+    f.write('// What FundVaani says aloud. Made by make_voice_text.py from guide_text.py; edit those, not this file.\n')
     f.write('window.MF_VOICE = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('voice-text.js', sum(len(p) for L in out.values() for p in L['pages']), 'chars')

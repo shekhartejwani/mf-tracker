@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Makes the illustrated user guide ("Financial planning made simple", with Mitra the guide) from the built site:
+# Makes the illustrated user guide ("Financial planning made simple", with FundVaani the guide) from the built site:
 # takes phone-size screenshots of the site served at BASE, lays out the branded pages (guide_text.ORDER), and writes
 #   OUT/guide.pdf, OUT/p01.jpg ... OUT/pNN.jpg (page images for the in-site guide) and OUT/index.json.
 # Usage: python3 make_guide.py http://localhost:8000/ _site/guide     (needs: pip install playwright pillow)
@@ -130,7 +130,7 @@ def mitra(pose='wave', size=230):
         'point': '<path d="M158 200 Q186 196 202 184" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M209 175 l15 -5" stroke="#f2c29b" stroke-width="6.5" stroke-linecap="round"/><path d="M201 172 l3 -9" stroke="#f2c29b" stroke-width="6.5" stroke-linecap="round"/><rect x="194" y="170" width="22" height="23" rx="9" fill="#f2c29b"/><circle cx="215.5" cy="181" r="4" fill="#f2c29b"/><circle cx="215.5" cy="186.5" r="4" fill="#f2c29b"/><circle cx="214.5" cy="191.5" r="3.8" fill="#f2c29b"/><path d="M207 183.8 h10 M207 189.2 h9" stroke="#d99b74" stroke-width="1.4" stroke-linecap="round"/>',
         'thumb': '<path d="M158 200 Q190 190 192 160" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><rect x="186" y="118" width="10" height="28" rx="5" fill="#f2c29b"/><rect x="180" y="140" width="27" height="25" rx="8" fill="#f2c29b"/><path d="M184 146.5 h21 M184 152.5 h21 M184 158.5 h21" stroke="#d99b74" stroke-width="1.6" stroke-linecap="round"/>',
     }[pose]
-    return f'''<svg width="{size}" height="{size*1.18:.0f}" viewBox="0 0 230 272" xmlns="http://www.w3.org/2000/svg" aria-label="Mitra, your guide">
+    return f'''<svg width="{size}" height="{size*1.18:.0f}" viewBox="0 0 230 272" xmlns="http://www.w3.org/2000/svg" aria-label="FundVaani, your guide">
   <ellipse cx="112" cy="262" rx="78" ry="9" fill="#0b1f44" opacity=".12"/>
   <path d="M46 258 Q46 178 112 172 Q178 178 178 258 Z" fill="#13305f"/>
   <path d="M92 175 L112 200 L132 175" fill="none" stroke="{TEAL}" stroke-width="7" stroke-linejoin="round"/>
@@ -207,7 +207,7 @@ T = LANGS['en']
 def page(n, k, body, pose='point', chip=None):
     c = T[k]; tip = c.get('tip')
     chip = chip or T['step'].format(i=n - 3, n=TOTAL - 4)
-    return f"""<section class="pg"><div class="hd"><div class="brand">{LOGO}India MF Tracker</div><span class="chip">{chip}</span>
+    return f"""<section class="pg"><div class="hd"><div class="brand">{LOGO}FundVaani</div><span class="chip">{chip}</span>
 <h1>{c['title']}</h1><p>{c['sub']}</p></div><div class="bd{' g' if tip else ''}">{body}</div>{guide(tip, pose) if tip else ''}
 <div class="ft"><span>{T['fp_a']} <b>{T['fp_b']}</b></span><span><b>{URL}</b></span><span>{n}/{TOTAL}</span></div></section>"""
 
@@ -219,7 +219,7 @@ def build_html(lang='en'):
     P = []
     # 1 cover
     P.append(f"""<section class="pg" style="background:{NAVY};color:#fff">
-<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:40px;font-weight:800">{LOGO.replace('width="54" height="54"','width="84" height="84"')}India MF Tracker</div>
+<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:40px;font-weight:800">{LOGO.replace('width="54" height="54"','width="84" height="84"')}FundVaani</div>
 <h1 style="font-size:{104 if lang == 'en' else 96}px;line-height:1.1;margin-top:70px;letter-spacing:-1px">{T['fp_a']}<br><span style="color:{TEAL}">{T['fp_b']}.</span></h1>
 <p style="font-size:36px;color:#cfe0ff;margin-top:34px;line-height:1.4;max-width:820px">{T['cover_p']}</p>
 <div style="display:flex;gap:14px;margin-top:40px;flex-wrap:wrap">{''.join(f'<span style="background:{NAVY2};border:2px solid {TEAL};color:{TEAL};border-radius:40px;padding:10px 24px;font-size:26px;font-weight:800">{t}</span>' for t in T['chips'])}</div></div>
@@ -274,7 +274,7 @@ def build_html(lang='en'):
     # 20 closing
     E = T['end']
     P.append(f"""<section class="pg" style="background:{NAVY};color:#fff">
-<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:36px;font-weight:800">{LOGO.replace('width="54" height="54"','width="72" height="72"')}India MF Tracker</div>
+<div style="padding:80px 72px 0"><div style="display:flex;align-items:center;gap:20px;font-size:36px;font-weight:800">{LOGO.replace('width="54" height="54"','width="72" height="72"')}FundVaani</div>
 <h1 style="font-size:84px;line-height:1.12;margin-top:60px">{E['h1a']}<br><span style="color:{TEAL}">{E['h1b']}</span></h1>
 <div style="margin-top:44px;background:#fff;color:{NAVY};border-radius:30px;padding:34px 40px;max-width:640px">
 <div style="font-size:26px;color:#5b6b86">{E['open_in']}</div><div style="font-size:38px;font-weight:900;color:{TEAL2};margin-top:6px;word-break:break-all">{URL}</div>
@@ -308,7 +308,27 @@ async def render(html_text, out):
         await b.close()
     return len(els)
 
+async def make_og(out):
+    """The link-preview picture (og.png, 1200x630) shown when the site is shared on WhatsApp and elsewhere."""
+    html = f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{{margin:0;padding:0;box-sizing:border-box}}
+body{{width:1200px;height:630px;background:{NAVY};color:#fff;font-family:Inter,'Noto Sans',Arial,sans-serif;position:relative;overflow:hidden}}
+.w{{position:absolute;left:80px;top:80px}}.b{{display:flex;align-items:center;gap:26px;font-size:50px;font-weight:800;letter-spacing:-.5px}}
+h1{{font-size:58px;line-height:1.2;margin-top:50px;letter-spacing:-.5px}}h1 span{{color:{TEAL}}}p{{font-size:29px;color:#cfe0ff;margin-top:30px;line-height:1.45}}
+.c{{display:inline-block;margin-top:34px;background:{TEAL};color:{NAVY};font-weight:800;font-size:24px;padding:14px 26px;border-radius:40px}}</style></head><body>
+<svg width="1200" height="630" style="position:absolute;left:0;top:0"><path d="M0 500 L130 470 L260 490 L400 420 L500 440 L640 355 L760 385 L900 297 L1040 320 L1200 228" fill="none" stroke="#1d4a85" stroke-width="7"/></svg>
+<div class="w"><div class="b">{LOGO.replace('width="54" height="54"', 'width="80" height="80"')}FundVaani</div>
+<h1>Every Indian mutual fund,<br><span>ranked and tracked daily</span></h1>
+<p>Returns 1 day to 10 years · expense ratios · planner<br>calculators · live markets · news</p><div class="c">Free · independent · data from AMFI</div></div></body></html>'''
+    (G / 'og.html').write_text(html)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 1200, 'height': 630})
+        await pg.goto((G / 'og.html').as_uri()); await pg.wait_for_timeout(800)
+        await pg.screenshot(path=str(out)); await b.close()
+
 if __name__ == '__main__':
+    if len(sys.argv) > 3:
+        try: asyncio.run(make_og(pathlib.Path(sys.argv[3]) / 'og.png')); print('Link preview picture: og.png')
+        except Exception as e: print('og.png not made:', e)
     # English in OUT/, Hindi in OUT/hi/, Gujarati in OUT/gu/ (same screenshots, translated text).
     asyncio.run(take_shots(BASE, str(G / 'shots') + '/'))
     prepare_images()

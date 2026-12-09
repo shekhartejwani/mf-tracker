@@ -68,10 +68,10 @@ function page({ path, title, desc, body, crumbs = [], type = 'website' }) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
-<meta property="og:type" content="${type}"><meta property="og:site_name" content="India MF Tracker"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
+<meta property="og:type" content="${type}"><meta property="og:site_name" content="FundVaani"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}icon.svg" type="image/svg+xml"><meta name="theme-color" content="#0b1f44"><link rel="stylesheet" href="${up}pages.css"></head>
-<body><header><div class="in"><a class="logo" href="${up}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#13305f"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>India MF Tracker</a>
+<body><header><div class="in"><a class="logo" href="${up}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#13305f"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>FundVaani</a>
 <nav><a href="${up}#performance">All funds</a><a href="${up}c/">Categories</a><a href="${up}#plan">Plan</a><a href="${up}#calc">Calculators</a><a href="${up}about.html">How we calculate</a></nav></div></header>
 <main>${crumbs.length ? `<p class="crumb"><a href="${up}">Home</a> › ${crumbs.map(([t, h]) => h ? `<a href="${up}${h}">${esc(t)}</a>` : esc(t)).join(' › ')}</p>` : ''}${body}</main>
 <footer><p>NAVs from <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">AMFI</a>, as of ${dmy(D.asOf)}; refreshed every day. Returns up to 1 year are absolute; 3, 5 and 10 year returns are annualised (CAGR). Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. This site is for education and is not investment advice. <a href="${up}about.html">How we calculate</a>.</p></footer>
@@ -151,7 +151,7 @@ ${[...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([g, subs]) => `<h2>$
 function about() {
   const r = D.extras?.risk;
   const body = `<h1>How we calculate</h1>
-<p>India MF Tracker is a free, independent site. It is not run by a fund house, distributor or adviser, earns no commission and shows no adverts. Everything is calculated automatically from public data, every day.</p>
+<p>FundVaani is a free, independent site. It is not run by a fund house, distributor or adviser, earns no commission and shows no adverts. Everything is calculated automatically from public data, every day.</p>
 <h2>Where the data comes from</h2><div class="card"><ul>
 <li><b>Fund NAVs:</b> the official daily NAV file and NAV history published by <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">AMFI</a> (Association of Mutual Funds in India). Updated twice a day, at about 12:20 AM and 7:50 AM IST.</li>
 <li><b>Fund size (AUM):</b> AMFI's average assets under management, quarterly, total of all plans of a scheme.</li>
@@ -174,7 +174,7 @@ function about() {
 <p>The tax estimate uses the rules as published by the Income Tax Department and may not reflect every case (surcharge, cess, set-off of losses, grandfathering). Check with a tax professional before acting on it.</p></div>
 <h2>Your data</h2><div class="card"><p>The site has no accounts. Your watchlist, portfolio, baskets and plans are saved only in your own browser. Account statements you import are read in your browser and never uploaded.</p></div>
 <p class="note">Mutual fund investments are subject to market risks; read all scheme-related documents carefully. This site is not registered with SEBI as an investment adviser or research analyst and does not give investment advice.</p>`;
-  return ['about.html', page({ path: 'about.html', title: 'How we calculate | India MF Tracker', desc: 'Where India MF Tracker gets its data (AMFI, BSE) and exactly how returns, risk, rankings and the planner are calculated.', body })];
+  return ['about.html', page({ path: 'about.html', title: 'How we calculate | FundVaani', desc: 'Where FundVaani gets its data (AMFI, BSE) and exactly how returns, risk, rankings and the planner are calculated.', body })];
 }
 
 const pages = [about(), catIndex(), ...[...bySub].map(([s, l]) => catPage(s, l)), ...pageFunds.map(fundPage)];
