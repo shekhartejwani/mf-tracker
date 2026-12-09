@@ -150,6 +150,13 @@
         </div>
         <p class="meta" id="pRiskNote"></p>
       </fieldset>
+      <fieldset><legend>Invest part of it abroad?</legend>
+        <div class="seg" id="pGlo" role="group" aria-label="India or global"><button type="button" data-g="off" class="on">India only</button><button type="button" data-g="on">India + global</button></div>
+        <div id="pGOpts" hidden>
+          <label><span>Share abroad <b id="pGShareO">15%</b></span><input id="pGShare" type="range" min="5" max="50" step="5" value="15"></label>
+          <div class="seg" id="pGRoute" role="group" aria-label="How to invest abroad"><button type="button" data-route="mf">Indian intl. funds</button><button type="button" data-route="lrs" class="on">Directly abroad (LRS)</button></div>
+        </div>
+      </fieldset>
       <label><span>Target amount, optional (₹)</span><input id="pGoal" type="number" inputmode="numeric" min="0" step="10000" placeholder="e.g. 2500000"></label>
     </form>
     <div class="planout">
@@ -159,6 +166,7 @@
       <div class="mixbar" id="pMixBar"></div>
       <div class="medit" id="pEdit"></div>
       <div id="pMix"></div>
+      <div class="gplan" id="pGlobal"></div>
     </div>
   </section>
   <p class="band note">How this works: the suggested mix follows common asset-allocation rules (more equity for longer horizons and higher risk; short horizons stay mostly in debt). You can switch any category off, add others and set each share yourself; the rest rebalance so the total stays 100%. Expected returns are the median past 5-year annual return of Direct Growth funds in each category, from AMFI data. Past returns are not a promise. The range shows outcomes 3% a year lower and higher. This is an educational tool, not investment advice.</p>

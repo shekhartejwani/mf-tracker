@@ -72,3 +72,18 @@
 .ipglinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .ipglinks a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);text-decoration:none;font-size:13.5px;color:inherit}
 .ipglinks a:hover{border-color:var(--accent)}
+/* Plan: global part */
+.gplan{margin-top:24px}
+.gplan .gsplit{margin:6px 0 12px}
+.gplan .gptab td small{white-space:normal}
+.gcheck{margin:6px 0 12px;padding-left:18px}.gcheck li{margin:6px 0;line-height:1.5}
+.gfx{background:var(--soft);border-radius:12px;padding:14px 16px;margin:12px 0}
+.gfx h3{margin-top:0}
+.gfxin{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.gfxin label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 160px}
+.gfxin input,.gfxin select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink,inherit)}
+.gchain{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 8px}
+.gchain div{display:grid}.gchain b{font-size:20px}.gchain i{font-style:normal;color:var(--mute);font-size:20px}
+.gfxnote{font-size:13px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
+#pGOpts{display:grid;gap:10px;margin-top:10px}#pGOpts[hidden]{display:none}
+.rgrid small.meta{display:block;font-size:12px}

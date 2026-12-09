@@ -4,7 +4,7 @@
 // Run: node build-global.mjs   (Node 18+, no dependencies)
 
 import { writeFile } from 'node:fs/promises';
-import { history, returns, at, sig, keyOf, writeSeries, ensureDir } from './yahoo.mjs';
+import { history, returns, at, sig, keyOf, writeSeries, ensureDir, UA, sleep } from './yahoo.mjs';
 
 // ---- Instruments: [symbol, name, country, region, currency, kind, extra] ----
 const IDX = [
@@ -84,7 +84,11 @@ const ETFS = [['VOO', 'Vanguard S&P 500 ETF', 'United States', 'Americas'], ['QQ
   ['EWA', 'iShares MSCI Australia', 'Australia', 'Asia-Pacific'], ['EWS', 'iShares MSCI Singapore', 'Singapore', 'Asia-Pacific'], ['INDA', 'iShares MSCI India', 'India', 'Asia-Pacific']]
   .map(([s, n, c, r]) => [s, n, c, r, 'USD', 'etf']);
 
-const ALL = [...IDX, ...STOCKS, ...COMMODITIES, ...CETFS, ...ETFS];
+// Bond ETFs used by the planner's global part (not listed on the World tab).
+const BETFS = [['BND', 'Vanguard Total Bond Market', 'United States', 'Bonds'], ['BIL', 'SPDR Bloomberg 1-3 Month T-Bill', 'United States', 'Bonds']]
+  .map(([s, n, c, r]) => [s, n, c, r, 'USD', 'betf']);
+
+const ALL = [...IDX, ...STOCKS, ...COMMODITIES, ...CETFS, ...ETFS, ...BETFS];
 const CURRENCIES = [...new Set(ALL.map(r => r[4]))].filter(c => c !== 'INR' && c !== 'USD');
 
 async function main() {
@@ -107,6 +111,23 @@ async function main() {
     await writeSeries(dir, key, pts);
     markets.push({ sym, name, country, region, cur, kind, unit: unit || undefined, last: sig(pts[pts.length - 1][1]),
       date: new Date(pts[pts.length - 1][0] * 864e5).toISOString().slice(0, 10), ret: returns(pts), retInr: inr && inr.length > 20 ? returns(inr) : null, series: key });
+  }
+  // Total return (price plus dividends / interest) for the ETFs the planner uses, in dollars and in rupees:
+  // 1, 3, 5 and 10 years, a year. Close prices alone leave out the income, which is most of a bond fund's return.
+  const TR = ['VT', 'VOO', 'QQQ', 'VTI', 'VXUS', 'VWO', 'BND', 'BIL', 'VGK', 'EWU', 'EWJ', 'EWH', 'MCHI', 'EWT', 'EWY', 'EWA', 'EWS', 'EWC', 'EWZ'];
+  for (const sym of TR) {
+    const m = markets.find(x => x.sym === sym); if (!m) continue;
+    try {
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=max&interval=1mo&events=div`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(r.status);
+      const q = (await r.json()).chart?.result?.[0], adj = q?.indicators?.adjclose?.[0]?.adjclose || [];
+      const pts = (q?.timestamp || []).map((t, i) => [Math.floor(t / 86400), adj[i]]).filter(p => p[1] > 0);
+      if (pts.length < 13) continue;
+      const cagr = (series, y) => { const [d, v] = series[series.length - 1], o = at(series, d - Math.round(y * 365.25)) || series[0]; return o && o[0] <= d - (y * 365.25 - 75) ? +((Math.pow(v / o[1], 1 / y) - 1) * 100).toFixed(2) : null; };
+      const inr = pts.map(([d, v]) => { const u = at(usdinr, d); return u ? [d, v * u[1]] : null; }).filter(Boolean);
+      m.tr = { per: ['1Y', '3Y', '5Y', '10Y'], usd: [1, 3, 5, 10].map(y => cagr(pts, y)), inr: [1, 3, 5, 10].map(y => cagr(inr, y)) };
+      await sleep(400);
+    } catch (e) { console.warn('  total return skipped for', sym, e.message); }
   }
   if (markets.length < ALL.length / 2) throw new Error(`Only ${markets.length} of ${ALL.length} loaded; not publishing.`);
   await writeFile(new URL('./data/global.json', import.meta.url), JSON.stringify({

@@ -173,7 +173,7 @@ async function buildIndex() {
   }
   idx = items;
   window.MFS?.load().then(() => { for (const r of window.MFS.rows()) idx.push({ t: 's', id: r.code, name: r.name, sub: `${r.tk} · ${r.sec} · ₹${r.close.toLocaleString('en-IN')}`, hay: (r.name + ' ' + r.tk + ' ' + r.code).toLowerCase(), size: r.turn / 1e5 }); }).catch(() => {});
-  window.MFG?.load().then(G => { for (const m of G?.markets || []) idx.push({ t: 'g', id: m.sym, name: m.name, sub: `${{ index: 'Index', stock: 'Stock', etf: 'ETF', commodity: 'Commodity', cetf: 'Commodity ETF' }[m.kind] || m.kind} · ${m.country || m.region || ''}`, hay: (m.name + ' ' + m.sym + ' ' + (m.country || '')).toLowerCase(), size: m.kind === 'index' ? 1e9 : 0 }); }).catch(() => {});
+  window.MFG?.load().then(G => { for (const m of G?.markets || []) idx.push({ t: 'g', id: m.sym, name: m.name, sub: `${{ index: 'Index', stock: 'Stock', etf: 'ETF', commodity: 'Commodity', cetf: 'Commodity ETF', betf: 'Bond ETF' }[m.kind] || m.kind} · ${m.country || m.region || ''}`, hay: (m.name + ' ' + m.sym + ' ' + (m.country || '')).toLowerCase(), size: m.kind === 'index' ? 1e9 : 0 }); }).catch(() => {});
   window.MFX?.mgrList?.().then(L => { for (const [n, fs] of L) idx.push({ t: 'm', id: n, name: n, sub: `Fund manager · ${fs.length} fund${fs.length > 1 ? 's' : ''}`, hay: n.toLowerCase(), size: 1e6 + fs.length }); }).catch(() => {});
   return idx;
 }
