@@ -60,10 +60,16 @@ jobs:
         run: node build-ipo.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: IPOs around the world (JPX, HKEX, ASX)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node build-ipo-global.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Prepare site
         run: |
           mkdir -p _site/data
-          for f in global stocks news managers bonds bonds-history ipo; do
+          for f in global stocks news managers bonds bonds-history ipo ipo-global; do
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
