@@ -121,7 +121,7 @@ EN = {
           'tip': 'Found something useful? Share the app so your family can plan better too!'},
   'end': {'h1a': 'Start now.', 'h1b': "It's free.", 'open_in': 'Open in your browser',
           'install': 'Then <b>install it as an app</b>:<br>Android: ⋮ menu → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
-          'bullets': ['No sign-up, no ads, no fees', 'Your data stays on your phone', 'Official data, updated every day'],
+          'bullets': ['No sign-up, no ads, no fees', 'Your data stays on your phone', 'Official data, updated every day', 'Share any fund\'s page on WhatsApp'],
           'disc': 'Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. India MF Tracker is a free educational tool, not registered with SEBI as an investment adviser, and does not give investment advice.'},
 }
 
@@ -244,7 +244,7 @@ HI = {
           'tip': 'कुछ काम का मिला? ऐप शेयर करें, ताकि आपका परिवार भी बेहतर योजना बना सके!'},
   'end': {'h1a': 'अभी शुरू करें।', 'h1b': 'बिल्कुल मुफ़्त।', 'open_in': 'अपने ब्राउज़र में खोलें',
           'install': 'फिर <b>ऐप की तरह इंस्टॉल करें</b>:<br>Android: ⋮ मेनू → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
-          'bullets': ['न साइन-अप, न विज्ञापन, न फीस', 'आपकी जानकारी आपके फ़ोन में रहती है', 'सरकारी आँकड़े, हर दिन अपडेट'],
+          'bullets': ['न साइन-अप, न विज्ञापन, न फीस', 'आपकी जानकारी आपके फ़ोन में रहती है', 'सरकारी आँकड़े, हर दिन अपडेट', 'किसी भी फंड का पेज WhatsApp पर शेयर करें'],
           'disc': 'म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन है; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें। पिछला प्रदर्शन भविष्य के रिटर्न की गारंटी नहीं है। India MF Tracker एक मुफ़्त शैक्षिक टूल है, SEBI में निवेश सलाहकार के रूप में पंजीकृत नहीं है और निवेश सलाह नहीं देता।'},
 }
 
@@ -367,7 +367,7 @@ GU = {
           'tip': 'કંઈ કામનું મળ્યું? એપ શેર કરો, જેથી તમારો પરિવાર પણ વધુ સારું આયોજન કરી શકે!'},
   'end': {'h1a': 'હમણાં શરૂ કરો.', 'h1b': 'બિલકુલ મફત.', 'open_in': 'તમારા બ્રાઉઝરમાં ખોલો',
           'install': 'પછી <b>એપની જેમ ઇન્સ્ટોલ કરો</b>:<br>Android: ⋮ મેનુ → <b>Install app</b><br>iPhone: Share → <b>Add to Home Screen</b>',
-          'bullets': ['ન સાઇન-અપ, ન જાહેરાત, ન ફી', 'તમારી માહિતી તમારા ફોનમાં રહે છે', 'સત્તાવાર આંકડા, દરરોજ અપડેટ'],
+          'bullets': ['ન સાઇન-અપ, ન જાહેરાત, ન ફી', 'તમારી માહિતી તમારા ફોનમાં રહે છે', 'સત્તાવાર આંકડા, દરરોજ અપડેટ', 'કોઈ પણ ફંડનું પેજ WhatsApp પર શેર કરો'],
           'disc': 'મ્યુચ્યુઅલ ફંડ રોકાણ બજારનાં જોખમોને આધીન છે; સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો. ભૂતકાળનું પ્રદર્શન ભવિષ્યના વળતરની ગેરંટી નથી. India MF Tracker એક મફત શૈક્ષણિક સાધન છે, SEBI માં રોકાણ સલાહકાર તરીકે નોંધાયેલું નથી અને રોકાણ સલાહ આપતું નથી.'},
 }
 
@@ -530,6 +530,6 @@ for _l, _T in {'en': EN, 'hi': HI, 'gu': GU}.items():
     _T['mtrack'] = {'title': _MT['mtrack'][_l][0], 'sub': _T['p16']['sub'], 'steps': [_T['p15']['steps'][0], _T['p15']['steps'][1], _T['p16']['steps'][2], _T['p17']['steps'][2]], 'tip': _T['p17']['tip']}
 
 # Order of the content pages (cover and closing page come before and after).
-ORDER = ['p2', 'p3', 'p4', 'p6', 'm78', 'p9', 'm1011', 'pg1', 'pg2', 'mcalc', 'mtrack', 'p18', 'pnw', 'psc', 'pip', 'pbd', 'pck', 'p19']
+ORDER = ['p2', 'p3', 'p4', 'p6', 'm78', 'p9', 'm1011', 'pg1', 'pg2', 'mcalc', 'p14', 'mtrack', 'p18', 'pnw', 'psc', 'pip', 'pbd', 'pck']
 
 LANGS = {'en': EN, 'hi': HI, 'gu': GU}

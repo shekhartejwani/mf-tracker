@@ -26,7 +26,7 @@ def page(T, k):
 
 SCREENS = {  # app screen -> guide pages that explain it
     'home': ['p4', 'psc'], 'news': ['pnw'], 'performance': ['p6', 'm78'], 'plan': ['p9', 'm1011', 'pg1', 'pg2'], 'ipo': ['pip'], 'bonds': ['pbd'],
-    'baskets': ['m1011'], 'calc': ['mcalc'], 'watch': ['mtrack'], 'portfolio': ['mtrack'],
+    'baskets': ['m1011'], 'calc': ['mcalc', 'p14'], 'watch': ['mtrack'], 'portfolio': ['mtrack'],
     'stocks': ['p18', 'psc'], 'global': ['p18'], 'commodities': ['p18'],
 }
 
