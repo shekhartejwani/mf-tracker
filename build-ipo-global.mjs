@@ -8,7 +8,7 @@
 //              EDGAR's fair-access rules ask for a declared User-Agent with a contact email (SEC_CONTACT secret).
 import { writeFile } from 'node:fs/promises';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
-import { history } from './yahoo.mjs';
+import { history, at } from './yahoo.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; IndiaMFTracker/1.0; +https://shekhartejwani.github.io/mf-tracker/)';
 const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
@@ -26,13 +26,16 @@ const median = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); if (!
 // ---------- Japan ----------
 async function japan() {
   const html = await get('https://www.jpx.co.jp/english/listing/stocks/new/index.html');
-  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => cells(m[1]));
+  const raw = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => m[1]), rows = raw.map(cells);
+  const abs = h => h ? new URL(h.replace(/&amp;/g, '&'), 'https://www.jpx.co.jp/').href : null;
   const out = [];
   for (let i = 0; i < rows.length - 1; i++) {
     const a = rows[i], b = rows[i + 1], m = String(a[0] || '').match(/^([A-Z][a-z]{2})\.? (\d{1,2}), (\d{4})/);
     if (!m || a.length < 6 || !/^[0-9A-Z]{4}$/.test(a[2])) continue;
     const date = iso(new Date(Date.UTC(+m[3], MON[m[1]], +m[2])));
-    out.push({ date, name: a[1], code: a[2], sym: a[2] + '.T', seg: b[0] || '', range: a[5] || '', price: num(b[3]) });
+    const links = [...raw[i].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+    out.push({ date, name: a[1], code: a[2], sym: a[2] + '.T', seg: b[0] || '', range: a[5] || '', price: num(b[3]),
+      web: links.find(h => /^https?:/.test(h) && !/jpx\.co\.jp/.test(h)) || null, doc: abs(links.find(h => /Outline/i.test(h)) || links.find(h => /\.pdf$/i.test(h))) });
     i++;
   }
   return { k: 'jp', name: 'Japan', exch: 'Tokyo Stock Exchange (JPX)', cur: '¥', src: 'https://www.jpx.co.jp/english/listing/stocks/new/index.html', list: out };
@@ -77,7 +80,7 @@ async function hongKong() {
         if (!/^\d{4,5}$/.test(code) || !date) continue;
         if (list.some(x => x.code === code)) continue;
         const name = String(r[2] || '').replace(/\s+/g, ' ').replace(/\s*-\s*H shares\s*$/i, '').trim();
-        list.push({ date, name, code, sym: String(+code).padStart(4, '0') + '.HK', price: num(r[9]), raised: num(r[8]) });
+        list.push({ date, name, code, sym: String(+code).padStart(4, '0') + '.HK', price: num(r[9]), raised: num(r[8]), sponsor: String(r[5] || '').replace(/\s+/g, ' ').trim().slice(0, 160) || null, pros: excelDate(r[3]) });
       }
     } catch (e) { console.warn(`  HKEX ${yr}: ${e.message}`); }
   }
@@ -106,7 +109,8 @@ async function australia() {
     const kv = {}; for (const r of m[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) { const c = cells(r[1]); if (c.length >= 2) kv[c[0].toLowerCase()] = c[1]; }
     const code = (kv['security code'] || '').trim().toUpperCase();
     if (!/^[A-Z0-9]{3,6}$/.test(code) || list.some(x => x.code === code)) continue;
-    list.push({ date, name, code, sym: code + '.AX', price: num(kv['issue price']), raised: num(kv['capital to be raised']), what: (kv['principal activities'] || '').slice(0, 140) });
+    const what = (kv['principal activities'] || '').trim();
+    list.push({ date, name, code, sym: code + '.AX', price: num(kv['issue price']), raised: num(kv['capital to be raised']), what: what.length > 140 ? what.slice(0, 137) + '…' : what, about: what.length > 140 ? what.slice(0, 600) : null, under: (kv['underwriter'] || '').slice(0, 120) || null, closes: kv['expected offer close date'] || null });
   }
   return { k: 'au', name: 'Australia', exch: 'Australian Securities Exchange (ASX)', cur: 'A$', src: 'https://www.asx.com.au/listings/upcoming-floats-and-listings', list };
 }
@@ -136,8 +140,27 @@ function prospectus(html) {
     || t.match(new RegExp(`public offering price[^$.]{0,40}?${D} per (?:share|ADS|American Depositary Share|unit)`, 'i'))
     || t.match(new RegExp(`offering price (?:of|is) ${D} per (?:share|ADS|American Depositary Share)`, 'i'));
   const sym = t.match(/under the (?:ticker )?symbol [“"']([A-Z]{1,5})[”"']/);
+  const ps = t.search(/PROSPECTUS SUMMARY|Prospectus Summary/), sub = t.slice(ps > 0 ? ps : 0, (ps > 0 ? ps : 0) + 60000);
+  const ab = sub.match(/(?:Overview|Our Company|Our Business|Company Overview)\s+((?:We are|We're|[A-Z][\w&,.\- ]{1,60} is|We have|We design|We develop|We operate|We provide|We were)[\s\S]{80,600}?\.)\s/);
   const shares = t.match(/([\d,]{5,}) (?:shares of (?:our )?(?:Class A )?common stock|ordinary shares|American Depositary Shares|ADSs)/i);
-  return { lo: range ? n(range[1]) : null, hi: range ? n(range[2]) : null, price: price ? n(price[1]) : null, sym: sym ? sym[1] : null, shares: shares ? +shares[1].replace(/,/g, '') : null };
+  return { lo: range ? n(range[1]) : null, hi: range ? n(range[2]) : null, price: price ? n(price[1]) : null, sym: sym ? sym[1] : null, about: ab ? ab[1].replace(/(\w)\s+-(?=\w)/g, '$1-') : null, shares: shares ? +shares[1].replace(/,/g, '') : null };
+}
+// Broad sector from the SEC industry code (SIC), matched to the S&P 500 sector fund that tracks it.
+const US_SECTORS = { Technology: 'XLK', Healthcare: 'XLV', Financials: 'XLF', 'Real estate': 'XLRE', Energy: 'XLE', Utilities: 'XLU', Communication: 'XLC', Materials: 'XLB', 'Consumer staples': 'XLP', 'Consumer discretionary': 'XLY', Industrials: 'XLI' };
+function usSector(c) {
+  const r = (a, b) => c >= a && c <= b;
+  if (r(2830, 2836) || r(3841, 3851) || r(8000, 8099) || c === 5047 || c === 5122 || r(8731, 8731)) return 'Healthcare';
+  if (r(6500, 6553) || c === 6798) return 'Real estate';
+  if (r(6000, 6799)) return 'Financials';
+  if (r(1300, 1389) || r(2900, 2999) || r(4610, 4619) || c === 4922 || c === 4923) return 'Energy';
+  if (r(4900, 4991)) return 'Utilities';
+  if (r(4800, 4899) || r(7810, 7841) || r(2711, 2741)) return 'Communication';
+  if (r(3570, 3579) || r(3600, 3699) || r(7370, 7379) || r(3820, 3829)) return 'Technology';
+  if (r(1000, 1499) || r(2600, 2699) || r(2800, 2829) || r(2850, 2899) || r(3200, 3399)) return 'Materials';
+  if (r(2000, 2199) || r(5400, 5499) || r(2840, 2844) || r(5140, 5159)) return 'Consumer staples';
+  if (r(2200, 2399) || r(2500, 2599) || r(3710, 3716) || r(3940, 3949) || r(5000, 5999) || r(7000, 7099) || r(7900, 7999) || r(8200, 8299) || r(7200, 7299)) return 'Consumer discretionary';
+  if (r(1500, 1799) || r(3400, 3569) || r(3580, 3599) || r(3700, 3799) || r(3800, 3819) || r(4000, 4799) || r(7300, 7369) || r(7380, 7389) || r(8700, 8799)) return 'Industrials';
+  return null;
 }
 async function usa() {
   if (!SEC_CONTACT) throw new Error('SEC_CONTACT not set');
@@ -174,13 +197,13 @@ async function usa() {
       if (!tick || !/nasdaq|nyse|cboe/i.test(exch)) { drop.exch++; continue; } // only companies trading on a US exchange
       let p = {}; try { p = prospectus(await sec(url(b4))); } catch {}
       if (!p.price) { drop.price.push(name); continue; }
-      list.push({ date: b4.date, name, code: tick, sym: tick.replace(/\./g, '-'), seg: sector, exch, price: p.price, doc: url(b4) });
+      list.push({ date: b4.date, name, code: tick, sym: tick.replace(/\./g, '-'), seg: sector, sec: usSector(+s.sic), exch, price: p.price, about: p.about, doc: url(b4) });
     } else if (filed.has(cik)) {
       const last = [...F].reverse().find(x => /^(S-1|F-1|S-11)(\/A)?$/.test(x.form));
       if (!last || last.date < since2) continue;
       let p = {}; try { p = prospectus(await sec(url(last))); } catch {}
       if (!p.lo) continue; // no price range yet: still early, not on the calendar
-      list.push({ date: null, name, code: p.sym || '', sym: p.sym || '', seg: sector, range: `${p.lo}–${p.hi}`, lo: p.lo, hi: p.hi, filed: last.date, doc: url(last) });
+      list.push({ date: null, name, code: p.sym || '', sym: p.sym || '', seg: sector, sec: usSector(+s.sic), range: `${p.lo}–${p.hi}`, lo: p.lo, hi: p.hi, filed: last.date, about: p.about, doc: url(last) });
     }
   }
   console.log(`  USA: left out ${drop.exch} not on a US exchange; no IPO price found for ${drop.price.length}: ${drop.price.slice(0, 15).join('; ')}`);
@@ -193,7 +216,14 @@ for (const [fn, label] of [[usa, 'USA'], [japan, 'Japan'], [hongKong, 'Hong Kong
   try { markets.push(await fn()); } catch (e) { console.warn(`  ${label} skipped: ${e.message}`); }
 }
 const listed = markets.flatMap(m => m.list.filter(x => x.date && x.date <= today));
-const hist = listed.length ? await history(listed.map(x => x.sym)) : new Map();
+const INDEX = { us: ['^GSPC', 'S&P 500'], jp: ['^N225', 'Nikkei 225'], hk: ['^HSI', 'Hang Seng Index'], au: ['^AXJO', 'S&P/ASX 200'] };
+const ctxSyms = [...Object.values(INDEX).map(v => v[0]), ...Object.values(US_SECTORS)];
+const hist = await history([...listed.map(x => x.sym), ...ctxSyms]).catch(() => new Map());
+const perf = sym => { const p = hist.get(sym); if (!p?.length) return null; const [d, v] = p[p.length - 1], ch = back => { const q = at(p, d - back); return q ? r1((v / q[1] - 1) * 100) : null; }; return { m3: ch(91), y1: ch(365) }; };
+for (const m of markets) {
+  const ix = INDEX[m.k]; m.ctx = { index: ix ? { name: ix[1], ...perf(ix[0]) } : null };
+  if (m.k === 'us') m.ctx.sectors = Object.fromEntries(Object.entries(US_SECTORS).map(([k, etf]) => [k, { etf, ...perf(etf) }]));
+}
 for (const m of markets) {
   for (const x of m.list) {
     const pts = hist.get(x.sym);
@@ -203,7 +233,10 @@ for (const m of markets) {
     const from = Date.parse(x.date) / 864e5 - 3, own = (pts || []).filter(p => p[0] >= from);
     if (own.length) {
       const first = own[0][1], ok = !x.price || (first > x.price * 0.4 && first < x.price * 3);
-      if (ok) { x.now = own[own.length - 1][1]; x.first = first; if (x.price) x.ret = r1((x.now / x.price - 1) * 100); }
+      if (ok) {
+        x.now = own[own.length - 1][1]; x.first = first; if (x.price) x.ret = r1((x.now / x.price - 1) * 100);
+        const step = Math.max(1, Math.ceil(own.length / 30)); x.s = own.filter((p, i) => i % step === 0 || i === own.length - 1).map(p => [p[0], +(+p[1]).toPrecision(5)]);
+      }
     }
   }
   const done = m.list.filter(x => x.ret != null);

@@ -73,6 +73,54 @@ function renderListed() {
 }
 
 // ---- IPOs around the world (Japan, Hong Kong, Australia) ----
+const gkey = x => x.code || x.name;
+function spark(x, money) { // price since listing, with the IPO price as a dashed line
+  const p = x.s; if (!p || p.length < 2) return '';
+  const W = 320, H = 90, vs = p.map(q => q[1]).concat(x.price ? [x.price] : []), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
+  const X = i => 4 + i * (W - 8) / (p.length - 1), Y = v => 6 + (H - 12) * (1 - (v - lo) / sp);
+  const line = p.map((q, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(''), up = x.ret == null || x.ret >= 0;
+  return `<figure class="ipgfig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price since listing">${x.price ? `<line x1="4" x2="${W - 4}" y1="${Y(x.price).toFixed(1)}" y2="${Y(x.price).toFixed(1)}" class="ipgipo"/>` : ''}<path d="${line}" class="${up ? 'pos' : 'neg'}"/></svg>
+    <figcaption>Price since listing. Dashed line: IPO price ${money(x.price)}.</figcaption></figure>`;
+}
+function gDetail(m, x, money, big) {
+  const f = [], row = (k, v) => v ? f.push(`<div><dt>${k}</dt><dd>${v}</dd></div>`) : 0;
+  row('Exchange', esc(x.exch || (m.k === 'us' ? (x.upcoming ? 'Nasdaq or NYSE (to be confirmed)' : 'US') : m.exch.split(/[,:]/)[0]))); row('Code', esc(x.code || 'Not yet given'));
+  row(m.k === 'jp' ? 'Market segment' : 'Industry', esc(m.k === 'us' ? (x.seg || '') : x.seg || ''));
+  if (m.k === 'us' && x.sec) row('Sector', esc(x.sec));
+  if (x.upcoming) {
+    row('Status', x.date ? 'Listing ' + esc(dmy(x.date)) : x.filed ? 'Filed to list (latest filing ' + esc(dmy(x.filed)) + ')' : 'Coming up');
+    row(x.price ? 'Issue price' : 'Price range', x.price ? money(x.price) : x.range ? esc(m.cur + x.range) : '');
+    if (x.closes) row('Offer closes', esc(x.closes));
+  } else {
+    row('Listed', esc(dmy(x.date))); row('IPO price', money(x.price)); row('Price now', x.now != null ? money(x.now) : '');
+    row('Since IPO', x.ret != null ? `<b class="${cls(x.ret)}">${pct(x.ret)}</b>` : '');
+  }
+  if (x.raised) row(x.upcoming ? 'Raising' : 'Raised', big(x.raised));
+  if (x.sponsor) row('Sponsor', esc(x.sponsor)); if (x.under) row('Underwriter', esc(x.under));
+  // How its sector / market is doing
+  const c = m.ctx || {}, ix = c.index, seen = [];
+  let peers, label;
+  if (m.k === 'us' && x.sec) { peers = m.list.filter(y => y.sec === x.sec && y.ret != null && y !== x); label = `recent US IPOs in ${x.sec.toLowerCase()}`; }
+  else if (m.k === 'jp' && x.seg) { peers = m.list.filter(y => y.seg === x.seg && y.ret != null && y !== x); label = `recent IPOs on Japan's ${x.seg} market`; }
+  else { peers = m.list.filter(y => y.ret != null && y !== x); label = `recent ${m.name} IPOs`; }
+  const sf = m.k === 'us' && x.sec && c.sectors?.[x.sec];
+  if (sf && (sf.m3 != null || sf.y1 != null)) seen.push(`<li><b>${esc(x.sec)} stocks in the US</b> (S&amp;P 500 sector fund ${esc(sf.etf)}): <b class="${cls(sf.y1)}">${pct(sf.y1)}</b> in a year, <span class="${cls(sf.m3)}">${pct(sf.m3)}</span> in 3 months.</li>`);
+  if (ix && (ix.m3 != null || ix.y1 != null)) seen.push(`<li><b>Whole market</b> (${esc(ix.name)}): <b class="${cls(ix.y1)}">${pct(ix.y1)}</b> in a year, <span class="${cls(ix.m3)}">${pct(ix.m3)}</span> in 3 months.</li>`);
+  if (peers.length) {
+    const best = peers.slice().sort((a, b) => b.ret - a.ret).slice(0, 3), med = median(peers.map(y => y.ret)), upN = peers.filter(y => y.ret > 0).length;
+    seen.push(`<li><b>Other ${esc(label)}</b>: ${upN} of ${peers.length} trade above their IPO price; typical <b class="${cls(med)}">${pct(med)}</b>. Best: ${best.map(y => `${esc(y.name.replace(/,? (Inc|Ltd|Limited|Corp|Co)\b.*$/i, ''))} <span class="${cls(y.ret)}">${pct(y.ret)}</span>`).join(', ')}.</li>`);
+  } else seen.push(`<li>No other ${esc(label)} with a price history yet.</li>`);
+  const docLabel = { us: x.upcoming ? 'Registration filing (SEC)' : 'Final prospectus (SEC)', jp: 'Company outline (JPX, PDF)', hk: 'HKEX new listings', au: 'ASX upcoming floats' }[m.k];
+  const doc = x.doc || (m.k !== 'us' && m.k !== 'jp' ? m.src : null);
+  const news = 'https://news.google.com/search?q=' + encodeURIComponent(`"${x.name.replace(/[,.]?\s+(Inc|Ltd|Limited|Corp|Co|Holdings|Group|PBC|AG|S\.p\.A)\b.*$/i, '')}" IPO`) + '&hl=en-IN&gl=IN&ceid=IN:en';
+  return `<div class="ipgd">
+    ${x.about ? `<p class="ipgabout">${esc(x.about)}<small>${m.k === 'us' ? 'From the company\'s prospectus filed with the SEC.' : m.k === 'au' ? 'From the ASX listing details.' : ''}</small></p>` : ''}
+    <dl class="ipgfacts">${f.join('')}</dl>
+    ${spark(x, money)}
+    <h4>How its ${m.k === 'us' && x.sec ? 'sector' : 'market'} is doing</h4><ul class="ipgctx">${seen.join('')}</ul>
+    <p class="ipglinks">${doc ? `<a href="${esc(doc)}" target="_blank" rel="noopener">📄 ${docLabel}</a>` : ''}${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">🌐 Company website</a>` : ''}<a href="${esc(news)}" target="_blank" rel="noopener">📰 Latest news</a></p>
+    <p class="meta">For information only, not a recommendation. Read the official documents before investing.</p></div>`;
+}
 function renderGlobal() {
   const ms = G?.markets || [];
   if (!ms.length) { $('ipgSum').textContent = 'World IPO data is not available yet.'; return; }
@@ -81,16 +129,19 @@ function renderGlobal() {
   const big = v => v == null ? '' : v >= 1e9 ? m.cur + (v / 1e9).toFixed(1) + ' bn' : v >= 1e6 ? m.cur + (v / 1e6).toFixed(0) + ' mn' : money(v);
   $('ipgTabs').innerHTML = ms.map(x => `<button data-g="${x.k}" class="${x.k === gst.k ? 'on' : ''}">${esc(x.name)}</button>`).join('');
   const up = m.list.filter(x => x.upcoming), done = m.list.filter(x => !x.upcoming && x.ret != null);
-  $('ipgSum').innerHTML = done.length ? `<b>${m.stats.up} of ${m.stats.n}</b> recent ${esc(m.name)} IPOs trade above their IPO price. The typical one is <b class="${cls(m.stats.med)}">${pct(m.stats.med)}</b> from its IPO price.` : `${esc(m.exch)}: upcoming listings below.`;
+  $('ipgSum').innerHTML = (done.length ? `<b>${m.stats.up} of ${m.stats.n}</b> recent ${esc(m.name)} IPOs trade above their IPO price. The typical one is <b class="${cls(m.stats.med)}">${pct(m.stats.med)}</b> from its IPO price.` : `${esc(m.exch)}: upcoming listings below.`) + ' <span class="ipghint">Tap a company for details, sector and news.</span>';
+  const open = x => gst.open === m.k + ':' + gkey(x);
+  const tr = (x, cells, n) => `<tr class="iprow${open(x) ? ' open' : ''}" data-gk="${esc(m.k + ':' + gkey(x))}" tabindex="0" aria-expanded="${open(x)}">${cells}</tr>${open(x) ? `<tr class="ipgdet"><td colspan="${n}">${gDetail(m, x, money, big)}</td></tr>` : ''}`;
+  const nUp = m.k === 'au' ? 4 : 3;
   $('ipgUp').innerHTML = up.length ? `<h3 class="iph3">Coming up (${up.length})</h3><div class="tw"><table class="rtab btab"><thead><tr><th>Company</th><th class="n">Listing</th><th class="n">Price</th>${m.k === 'au' ? '<th class="n">Raising</th>' : ''}</tr></thead><tbody>
-    ${up.map(x => `<tr><td><b>${esc(x.name)}</b><small>${[x.code, x.seg && (m.k === 'jp' ? x.seg + ' market' : x.seg), x.what].filter(Boolean).map(esc).join(' · ')}</small></td><td class="n">${x.date ? esc(dmy(x.date)) : x.filed ? 'Soon<small>filed ' + esc(dmy(x.filed)) + '</small>' : 'Soon'}</td><td class="n">${x.price ? money(x.price) : x.range ? esc(m.cur + x.range) + '<small>range</small>' : '–'}</td>${m.k === 'au' ? `<td class="n">${big(x.raised)}</td>` : ''}</tr>`).join('')}
+    ${up.map(x => tr(x, `<td><b class="iplink">${esc(x.name)}</b><small>${[x.code, x.seg && (m.k === 'jp' ? x.seg + ' market' : x.seg), x.what].filter(Boolean).map(esc).join(' · ')}</small></td><td class="n">${x.date ? esc(dmy(x.date)) : x.filed ? 'Soon<small>filed ' + esc(dmy(x.filed)) + '</small>' : 'Soon'}</td><td class="n">${x.price ? money(x.price) : x.range ? esc(m.cur + x.range) + '<small>range</small>' : '–'}</td>${m.k === 'au' ? `<td class="n">${big(x.raised)}</td>` : ''}`, nUp)).join('')}
   </tbody></table></div>` : '';
   const by = { new: (a, b) => b.date.localeCompare(a.date), best: (a, b) => b.ret - a.ret, worst: (a, b) => a.ret - b.ret }[gst.sort];
   const rows = done.slice().sort(by), show = gst.more ? rows : rows.slice(0, 25);
   $('ipgList').innerHTML = rows.length ? `<h3 class="iph3">Listed recently</h3><table class="rtab btab"><thead><tr><th>Company</th><th class="n">Listed</th><th class="n">IPO price</th><th class="n">Now</th><th class="n">Since IPO</th></tr></thead><tbody>
-    ${show.map(x => `<tr><td><b>${esc(x.name)}</b><small>${esc(x.code)}${x.seg ? ' · ' + esc(x.seg) : ''}${x.raised ? ' · raised ' + big(x.raised) : ''}</small></td><td class="n">${esc(dmy(x.date))}</td><td class="n">${money(x.price)}</td><td class="n">${money(x.now)}</td><td class="n ${cls(x.ret)}"><b>${pct(x.ret)}</b></td></tr>`).join('')}
+    ${show.map(x => tr(x, `<td><b class="iplink">${esc(x.name)}</b><small>${esc(x.code)}${x.seg ? ' · ' + esc(x.seg) : ''}${x.raised ? ' · raised ' + big(x.raised) : ''}</small></td><td class="n">${esc(dmy(x.date))}</td><td class="n">${money(x.price)}</td><td class="n">${money(x.now)}</td><td class="n ${cls(x.ret)}"><b>${pct(x.ret)}</b></td>`, 5)).join('')}
   </tbody></table>${rows.length > show.length ? `<button type="button" class="ghost bmore" id="ipgMore">Show all ${rows.length}</button>` : ''}` : '';
-  $('ipgNote').innerHTML = `Source: <a href="${esc(m.src)}" rel="noopener" target="_blank">${esc(m.exch)}</a>${m.k === 'us' ? ': IPO price from each company\'s final prospectus, price range from its latest registration filing. Blank-cheque companies (SPACs) are left out' : ', official listing data'}. Prices since listing from Yahoo Finance, in ${esc(m.cur)}. Returns compare today's price with the IPO price and leave out dividends.`;
+  $('ipgNote').innerHTML = `Source: <a href="${esc(m.src)}" rel="noopener" target="_blank">${esc(m.exch)}</a>${m.k === 'us' ? ': IPO price from each company\'s final prospectus, price range from its latest registration filing. Blank-cheque companies (SPACs) are left out' : ', official listing data'}. Prices since listing and index/sector returns from Yahoo Finance, in ${esc(m.cur)}. Returns compare today's price with the IPO price and leave out dividends. "Latest news" opens a Google News search.`;
 }
 
 function renderSectors() {
@@ -139,6 +190,8 @@ $('vIpo').addEventListener('click', e => {
   const s = e.target.closest('[data-stock]'); if (s) { window.MFS?.open(+s.dataset.stock); return; }
   const c = e.target.closest('.ipchip'); if (c) { st.sec = st.sec === c.dataset.sec ? '' : c.dataset.sec; st.more = false; renderListed(); return; }
   if (e.target.id === 'ipMore') { st.more = true; renderListed(); }
+  if (e.target.closest('.ipgd')) return; // clicks inside an open detail (links) do nothing else
+  const r = e.target.closest('.iprow[data-gk]'); if (r) { gst.open = gst.open === r.dataset.gk ? null : r.dataset.gk; renderGlobal(); return; }
   const g = e.target.closest('[data-g]'); if (g) { gst.k = g.dataset.g; gst.more = false; renderGlobal(); return; }
   if (e.target.id === 'ipgMore') { gst.more = true; renderGlobal(); }
 });
@@ -146,6 +199,7 @@ $('ipBoard').addEventListener('click', e => { const b = e.target.closest('[data-
 $('ipSec').addEventListener('change', e => { st.sec = e.target.value; st.more = false; renderListed(); });
 $('ipSort').addEventListener('change', e => { st.sort = e.target.value; renderListed(); });
 $('ipJump').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMarket(b.dataset.m, true); });
+$('vIpo').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.iprow[data-gk]')) { e.preventDefault(); e.target.click(); } });
 $('ipgSort').addEventListener('change', e => { gst.sort = e.target.value; renderGlobal(); });
 window.addEventListener('mf:view', e => { if (e.detail === 'ipo') load().then(render); });
 (window.MF_EXTRA = window.MF_EXTRA || {}).ipo = 'vIpo';

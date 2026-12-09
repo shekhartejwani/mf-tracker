@@ -51,3 +51,24 @@
 #ipgTabs{display:none}
 .ipnav button[hidden]{display:none}
 @media (max-width:480px){.ipnav-in{gap:6px}.ipnav button{padding:6px 11px;font-size:13.5px}}
+/* World IPOs: tap a company for details */
+#vIpo .iprow{cursor:pointer}
+#vIpo .iprow:hover td,#vIpo .iprow.open td{background:var(--soft)}
+#vIpo .iprow .iplink{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);text-underline-offset:3px}
+#vIpo .iprow td:first-child .iplink::after{content:" ›";text-decoration:none;display:inline-block;transition:transform .15s}
+#vIpo .iprow.open td:first-child .iplink::after{transform:rotate(90deg)}
+.ipghint{color:var(--mute);font-size:13px;display:block;margin-top:4px}
+.ipgdet td{background:var(--soft);padding:0!important;white-space:normal}
+.ipgd{padding:14px 16px 16px;max-width:760px;font-size:14px;line-height:1.5}
+.ipgabout{margin:0 0 12px}.ipgabout small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.ipgfacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px 16px;margin:0 0 12px}
+.ipgfacts div{min-width:0}.ipgfacts dt{font-size:12px;color:var(--mute)}.ipgfacts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ipgfig{margin:4px 0 12px}.ipgfig svg{width:100%;max-width:420px;height:auto;display:block}
+.ipgfig path{fill:none;stroke-width:2}.ipgfig path.pos{stroke:var(--accent)}.ipgfig path.neg{stroke:#dc2626}
+.ipgfig .ipgipo{stroke:var(--mute);stroke-dasharray:4 4;stroke-width:1}
+.ipgfig figcaption{font-size:12px;color:var(--mute)}
+.ipgd h4{font-size:14px;margin:4px 0 6px}
+.ipgctx{margin:0 0 12px;padding-left:18px}.ipgctx li{margin:4px 0}
+.ipglinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.ipglinks a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);text-decoration:none;font-size:13.5px;color:inherit}
+.ipglinks a:hover{border-color:var(--accent)}
