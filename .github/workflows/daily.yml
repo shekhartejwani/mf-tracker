@@ -42,10 +42,16 @@ jobs:
       - name: Build news snapshot
         continue-on-error: true
         run: node build-news.mjs
+      - name: Fund managers (refreshed weekly, otherwise last week's copy is kept)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node build-managers.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Prepare site
         run: |
           mkdir -p _site/data
-          for f in global stocks news; do
+          for f in global stocks news managers; do
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
