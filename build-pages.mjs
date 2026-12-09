@@ -10,7 +10,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [dataDir = 'data', outDir = '_site'] = process.argv.slice(2);
-const SITE = (process.env.SITE_URL || 'https://shekhartejwani.github.io/mf-tracker/').replace(/\/?$/, '/');
+const SITE = (process.env.SITE_URL || 'https://fundvaani.in/').replace(/\/?$/, '/');
 const D = JSON.parse(await readFile(join(dataDir, 'funds.json'), 'utf8'));
 const P = D.periods;
 // Fund managers (optional): data/managers.json from build-managers.mjs, keyed by one code per scheme.

@@ -10,7 +10,7 @@ from PIL import Image
 BASE, OUTDIR = sys.argv[1], pathlib.Path(sys.argv[2])
 G = pathlib.Path(tempfile.mkdtemp())
 (G / 'shots').mkdir(); (G / 'img').mkdir(); OUTDIR.mkdir(parents=True, exist_ok=True)
-URL = os.environ.get('SITE_URL', 'https://shekhartejwani.github.io/mf-tracker/').split('://')[-1].rstrip('/')
+URL = os.environ.get('SITE_URL', 'https://fundvaani.in/').split('://')[-1].rstrip('/')
 FUNDPAGE = next((p.name for p in (pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else pathlib.Path('_site')).glob('f/parag-parikh-flexi-cap-fund-direct-*.html')), 'parag-parikh-flexi-cap-fund-direct-122639.html')
 
 # ---------------- screenshots ----------------
