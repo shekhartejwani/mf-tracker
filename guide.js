@@ -8,13 +8,13 @@ const SITE = window.MF_BASE || location.href.split('#')[0];
 
 function mitra(pose = 'wave', size = 120) {
   const arm = pose === 'wave'
-    ? '<path d="M158 196 Q186 170 196 124" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="197" cy="114" r="13" fill="#f2c29b"/><path d="M188 100 l-4 -10 M197 98 v-11 M206 101 l4 -10" stroke="#f2c29b" stroke-width="5" stroke-linecap="round"/>'
-    : '<path d="M158 200 Q186 196 204 182" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="208" cy="179" r="12" fill="#f2c29b"/><path d="M214 176 l14 -6" stroke="#f2c29b" stroke-width="7" stroke-linecap="round"/>';
+    ? '<path d="M158 196 Q186 170 196 124" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M187 104 l-4 -14 M194 102 l-1 -16 M201 102 l1 -16 M208 104 l4 -13" stroke="#f2c29b" stroke-width="6.5" stroke-linecap="round"/><path d="M186 117 l-11 -9" stroke="#f2c29b" stroke-width="7" stroke-linecap="round"/><rect x="183" y="101" width="28" height="25" rx="10" fill="#f2c29b"/>'
+    : '<path d="M158 200 Q186 196 202 184" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M209 175 l15 -5" stroke="#f2c29b" stroke-width="6.5" stroke-linecap="round"/><path d="M201 172 l3 -9" stroke="#f2c29b" stroke-width="6.5" stroke-linecap="round"/><rect x="194" y="170" width="22" height="23" rx="9" fill="#f2c29b"/><circle cx="215.5" cy="181" r="4" fill="#f2c29b"/><circle cx="215.5" cy="186.5" r="4" fill="#f2c29b"/><circle cx="214.5" cy="191.5" r="3.8" fill="#f2c29b"/><path d="M207 183.8 h10 M207 189.2 h9" stroke="#d99b74" stroke-width="1.4" stroke-linecap="round"/>';
   return `<svg class="mitra" width="${size}" height="${Math.round(size * 1.18)}" viewBox="0 0 230 272" aria-hidden="true">
   <path d="M46 258 Q46 178 112 172 Q178 178 178 258 Z" fill="#13305f"/><path d="M92 175 L112 200 L132 175" fill="none" stroke="#2dd4bf" stroke-width="7" stroke-linejoin="round"/>
   <rect x="99" y="150" width="26" height="28" rx="9" fill="#e3a982"/>
   <g transform="translate(14 196) rotate(-10)"><rect width="58" height="72" rx="8" fill="#fff" stroke="#0b1f44" stroke-width="4"/><path d="M10 54 L22 40 L32 46 L48 22" fill="none" stroke="#0f9488" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <path d="M66 200 Q52 214 50 232" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="52" cy="236" r="12" fill="#f2c29b"/><g class="marm">${arm}</g>
+  <path d="M66 200 Q52 214 50 232" stroke="#13305f" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="52" cy="236" r="12" fill="#f2c29b"/><path d="M51 231 h8 M50 236 h10 M51 241 h8" stroke="#d99b74" stroke-width="1.3" stroke-linecap="round"/><g class="marm">${arm}</g>
   <circle cx="58" cy="112" r="10" fill="#e3a982"/><circle cx="166" cy="112" r="10" fill="#e3a982"/><circle cx="112" cy="106" r="54" fill="#f2c29b"/>
   <path d="M56 104 Q54 46 112 44 Q170 46 168 102 Q158 76 134 70 Q112 86 80 84 Q64 88 56 104Z" fill="#2b2140"/><path d="M120 46 Q140 30 150 44" fill="#2b2140"/>
   <circle cx="91" cy="112" r="15" fill="#e8f7f5" stroke="#0b1f44" stroke-width="4"/><circle cx="133" cy="112" r="15" fill="#e8f7f5" stroke="#0b1f44" stroke-width="4"/>
