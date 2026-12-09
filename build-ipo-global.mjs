@@ -4,9 +4,10 @@
 //   Hong Kong  HKEX New Listing Report (yearly spreadsheet): listing date, IPO price, funds raised; plus upcoming list
 //   Australia  ASX upcoming floats and listings: listing date, issue price, amount raised, business
 // Prices since listing: Yahoo Finance (same feed as the World tab). Return is measured against the IPO price.
-// United States: SEC EDGAR requires a contact email on every automated request, so it is not included yet.
+//   USA        SEC EDGAR filings: final prospectus (424B4) for the IPO price, S-1/F-1 amendments for upcoming price ranges.
+//              EDGAR's fair-access rules ask for a declared User-Agent with a contact email (SEC_CONTACT secret).
 import { writeFile } from 'node:fs/promises';
-import { inflateRawSync } from 'node:zlib';
+import { inflateRawSync, gunzipSync } from 'node:zlib';
 import { history } from './yahoo.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; IndiaMFTracker/1.0; +https://shekhartejwani.github.io/mf-tracker/)';
@@ -110,9 +111,85 @@ async function australia() {
   return { k: 'au', name: 'Australia', exch: 'Australian Securities Exchange (ASX)', cur: 'A$', src: 'https://www.asx.com.au/listings/upcoming-floats-and-listings', list };
 }
 
+// ---------- United States (SEC EDGAR) ----------
+// EDGAR asks automated tools to declare who they are, with a contact email, and to stay under 10 requests a second.
+const SEC_CONTACT = process.env.SEC_CONTACT || '';
+const SEC_UA = `India MF Tracker ${SEC_CONTACT}`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let secLast = 0;
+async function sec(url, type = 'text') {
+  const wait = secLast + 150 - Date.now(); if (wait > 0) await sleep(wait); secLast = Date.now();
+  for (let t = 0; ; t++) {
+    const r = await fetch(url, { headers: { 'User-Agent': SEC_UA, 'Accept-Encoding': 'gzip, deflate' }, signal: AbortSignal.timeout(60000) });
+    if (r.ok) return type === 'buf' ? Buffer.from(await r.arrayBuffer()) : type === 'json' ? r.json() : r.text();
+    if (t < 2 && (r.status === 429 || r.status >= 500)) { await sleep(2000 * (t + 1)); continue; }
+    throw new Error(r.status + ' ' + url);
+  }
+}
+const quarter = d => `${d.getUTCFullYear()}/QTR${Math.floor(d.getUTCMonth() / 3) + 1}`;
+// Pull the dollar figures out of a prospectus: the final IPO price (424B4) or the expected price range (S-1/F-1 amendments).
+function prospectus(html) {
+  const t = clean(html.slice(0, 600000).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16))));
+  const D = '(?:US)?\\$\\s?(\\d[\\d,]*(?:\\.\\d+)?)', n = v => v ? +v.replace(/,/g, '') : null;
+  const range = t.match(new RegExp(`between ${D} and ${D} per (?:share|ADS|American Depositary Share|unit)`, 'i'));
+  const price = t.match(new RegExp(`initial public offering price[^$.]{0,90}?${D}`, 'i'))
+    || t.match(new RegExp(`public offering price[^$.]{0,40}?${D} per (?:share|ADS|American Depositary Share|unit)`, 'i'))
+    || t.match(new RegExp(`offering price (?:of|is) ${D} per (?:share|ADS|American Depositary Share)`, 'i'));
+  const sym = t.match(/under the (?:ticker )?symbol [“"']([A-Z]{1,5})[”"']/);
+  const shares = t.match(/([\d,]{5,}) (?:shares of (?:our )?(?:Class A )?common stock|ordinary shares|American Depositary Shares|ADSs)/i);
+  return { lo: range ? n(range[1]) : null, hi: range ? n(range[2]) : null, price: price ? n(price[1]) : null, sym: sym ? sym[1] : null, shares: shares ? +shares[1].replace(/,/g, '') : null };
+}
+async function usa() {
+  if (!SEC_CONTACT) throw new Error('SEC_CONTACT not set');
+  const now = new Date(), prevQ = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 3, 15));
+  const since = iso(new Date(Date.now() - 183 * 864e5)), since2 = iso(new Date(Date.now() - 120 * 864e5));
+  const rows = [];
+  for (const q of [quarter(prevQ), quarter(now)]) {
+    const gz = await sec(`https://www.sec.gov/Archives/edgar/full-index/${q}/form.gz`, 'buf');
+    for (const line of gunzipSync(gz).toString('latin1').split('\n')) {
+      const m = line.match(/^(424B4|424B1|S-1|S-1\/A|F-1|F-1\/A|S-11|S-11\/A)\s+(.+?)\s+(\d+)\s+(\d{4}-\d\d-\d\d)\s+(\S+)\s*$/);
+      if (m) rows.push({ form: m[1], name: m[2], cik: +m[3], date: m[4] });
+    }
+  }
+  const priced = new Set(rows.filter(r => /^424B[14]$/.test(r.form) && r.date >= since).map(r => r.cik));
+  const filed = new Set(rows.filter(r => !/^424B/.test(r.form) && r.date >= since2).map(r => r.cik));
+  const ciks = [...new Set([...priced, ...filed])];
+  console.log(`  USA: checking ${ciks.length} companies on EDGAR`);
+  const list = [], drop = { exch: 0, price: [] };
+  for (const cik of ciks) {
+    let s; try { s = await sec(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10, '0')}.json`, 'json'); } catch { continue; }
+    if (s.sic === '6770' || /blank check/i.test(s.sicDescription || '')) continue; // SPACs are shells, not operating companies
+    const f = s.filings?.recent; if (!f?.form) continue;
+    const F = f.form.map((form, i) => ({ form, date: f.filingDate[i], acc: f.accessionNumber[i], doc: f.primaryDocument[i] })).sort((a, b) => a.date.localeCompare(b.date));
+    const reg = F.find(x => /^(S-1|F-1|S-11)$/.test(x.form)); if (!reg) continue;
+    // A first-time listing: no annual report before its registration statement (otherwise it is a follow-on sale).
+    if (F.some(x => /^(10-K|20-F|40-F)$/.test(x.form) && x.date < reg.date)) continue;
+    if (F.some(x => x.form === 'RW' && x.date > reg.date)) continue; // withdrawn
+    const url = x => `https://www.sec.gov/Archives/edgar/data/${cik}/${x.acc.replace(/-/g, '')}/${x.doc}`;
+    const b4 = F.find(x => /^424B[14]$/.test(x.form) && x.date >= reg.date);
+    const name = s.name.replace(/\s+/g, ' ').trim(), sector = s.sicDescription || '';
+    if (b4) {
+      if (b4.date < since) continue;
+      const exch = (s.exchanges || [])[0] || '', tick = (s.tickers || [])[0];
+      if (!tick || !/nasdaq|nyse|cboe/i.test(exch)) { drop.exch++; continue; } // only companies trading on a US exchange
+      let p = {}; try { p = prospectus(await sec(url(b4))); } catch {}
+      if (!p.price) { drop.price.push(name); continue; }
+      list.push({ date: b4.date, name, code: tick, sym: tick.replace(/\./g, '-'), seg: sector, exch, price: p.price, doc: url(b4) });
+    } else if (filed.has(cik)) {
+      const last = [...F].reverse().find(x => /^(S-1|F-1|S-11)(\/A)?$/.test(x.form));
+      if (!last || last.date < since2) continue;
+      let p = {}; try { p = prospectus(await sec(url(last))); } catch {}
+      if (!p.lo) continue; // no price range yet: still early, not on the calendar
+      list.push({ date: null, name, code: p.sym || '', sym: p.sym || '', seg: sector, range: `${p.lo}–${p.hi}`, lo: p.lo, hi: p.hi, filed: last.date, doc: url(last) });
+    }
+  }
+  console.log(`  USA: left out ${drop.exch} not on a US exchange; no IPO price found for ${drop.price.length}: ${drop.price.slice(0, 15).join('; ')}`);
+  return { k: 'us', name: 'USA', exch: 'Nasdaq and NYSE, from SEC filings (EDGAR)', cur: '$', src: 'https://www.sec.gov/edgar/search/', list };
+}
+
 // ---------- prices and summary ----------
 const markets = [];
-for (const [fn, label] of [[japan, 'Japan'], [hongKong, 'Hong Kong'], [australia, 'Australia']]) {
+for (const [fn, label] of [[usa, 'USA'], [japan, 'Japan'], [hongKong, 'Hong Kong'], [australia, 'Australia']]) {
   try { markets.push(await fn()); } catch (e) { console.warn(`  ${label} skipped: ${e.message}`); }
 }
 const listed = markets.flatMap(m => m.list.filter(x => x.date && x.date <= today));
@@ -131,7 +208,7 @@ for (const m of markets) {
   }
   const done = m.list.filter(x => x.ret != null);
   m.stats = { n: done.length, up: done.filter(x => x.ret > 0).length, med: r1(median(done.map(x => x.ret))) };
-  m.list.sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
+  m.list.sort((a, b) => (b.date || '9999' + (b.filed || '')).localeCompare(a.date || '9999' + (a.filed || '')));
   console.log(`  ${m.name}: ${m.list.filter(x => x.upcoming).length} upcoming, ${done.length} listed with prices (median ${m.stats.med}%)`);
 }
 if (!markets.length) {

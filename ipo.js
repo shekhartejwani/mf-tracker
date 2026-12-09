@@ -11,7 +11,7 @@ const dmy = s => s ? new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { da
 const inr = v => v == null ? '–' : '₹' + (v >= 1000 ? Math.round(v).toLocaleString('en-IN') : v.toFixed(2));
 const median = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 let D = null, N = null, G = null, loading = null;
-const gst = { k: 'jp', sort: 'new', more: false };
+const gst = { k: 'us', sort: 'new', more: false };
 const st = { board: 'main', sec: '', sort: 'new', more: false };
 const STAGE = {
   rhp: ['Price band set: open now or opening soon', 'The company has filed its red herring prospectus (RHP). It has the price band and bidding dates; bidding usually runs 3 working days.'],
@@ -83,14 +83,14 @@ function renderGlobal() {
   const up = m.list.filter(x => x.upcoming), done = m.list.filter(x => !x.upcoming && x.ret != null);
   $('ipgSum').innerHTML = done.length ? `<b>${m.stats.up} of ${m.stats.n}</b> recent ${esc(m.name)} IPOs trade above their IPO price. The typical one is <b class="${cls(m.stats.med)}">${pct(m.stats.med)}</b> from its IPO price.` : `${esc(m.exch)}: upcoming listings below.`;
   $('ipgUp').innerHTML = up.length ? `<h3 class="iph3">Coming up (${up.length})</h3><div class="tw"><table class="rtab btab"><thead><tr><th>Company</th><th class="n">Listing</th><th class="n">Price</th>${m.k === 'au' ? '<th class="n">Raising</th>' : ''}</tr></thead><tbody>
-    ${up.map(x => `<tr><td><b>${esc(x.name)}</b><small>${esc(x.code)}${x.seg ? ' · ' + esc(x.seg) + ' market' : ''}${x.what ? ' · ' + esc(x.what) : ''}</small></td><td class="n">${x.date ? esc(dmy(x.date)) : 'Soon'}</td><td class="n">${x.price ? money(x.price) : x.range ? esc(m.cur + x.range) + '<small>range</small>' : '–'}</td>${m.k === 'au' ? `<td class="n">${big(x.raised)}</td>` : ''}</tr>`).join('')}
+    ${up.map(x => `<tr><td><b>${esc(x.name)}</b><small>${[x.code, x.seg && (m.k === 'jp' ? x.seg + ' market' : x.seg), x.what].filter(Boolean).map(esc).join(' · ')}</small></td><td class="n">${x.date ? esc(dmy(x.date)) : x.filed ? 'Soon<small>filed ' + esc(dmy(x.filed)) + '</small>' : 'Soon'}</td><td class="n">${x.price ? money(x.price) : x.range ? esc(m.cur + x.range) + '<small>range</small>' : '–'}</td>${m.k === 'au' ? `<td class="n">${big(x.raised)}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>` : '';
   const by = { new: (a, b) => b.date.localeCompare(a.date), best: (a, b) => b.ret - a.ret, worst: (a, b) => a.ret - b.ret }[gst.sort];
   const rows = done.slice().sort(by), show = gst.more ? rows : rows.slice(0, 25);
   $('ipgList').innerHTML = rows.length ? `<h3 class="iph3">Listed recently</h3><table class="rtab btab"><thead><tr><th>Company</th><th class="n">Listed</th><th class="n">IPO price</th><th class="n">Now</th><th class="n">Since IPO</th></tr></thead><tbody>
     ${show.map(x => `<tr><td><b>${esc(x.name)}</b><small>${esc(x.code)}${x.seg ? ' · ' + esc(x.seg) : ''}${x.raised ? ' · raised ' + big(x.raised) : ''}</small></td><td class="n">${esc(dmy(x.date))}</td><td class="n">${money(x.price)}</td><td class="n">${money(x.now)}</td><td class="n ${cls(x.ret)}"><b>${pct(x.ret)}</b></td></tr>`).join('')}
   </tbody></table>${rows.length > show.length ? `<button type="button" class="ghost bmore" id="ipgMore">Show all ${rows.length}</button>` : ''}` : '';
-  $('ipgNote').innerHTML = `Source: <a href="${esc(m.src)}" rel="noopener" target="_blank">${esc(m.exch)}</a>, official listing data. Prices since listing from Yahoo Finance, in ${esc(m.cur)}. Returns compare today's price with the IPO price and leave out dividends. US IPOs are not included yet.`;
+  $('ipgNote').innerHTML = `Source: <a href="${esc(m.src)}" rel="noopener" target="_blank">${esc(m.exch)}</a>${m.k === 'us' ? ': IPO price from each company\'s final prospectus, price range from its latest registration filing. Blank-cheque companies (SPACs) are left out' : ', official listing data'}. Prices since listing from Yahoo Finance, in ${esc(m.cur)}. Returns compare today's price with the IPO price and leave out dividends.`;
 }
 
 function renderSectors() {
