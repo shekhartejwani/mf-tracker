@@ -40,7 +40,14 @@
 @media (max-width:560px){#ipList .btab th:nth-child(3),#ipList .btab td:nth-child(3),#ipSectors .btab th:nth-child(2),#ipSectors .btab td:nth-child(2){display:none}}
 .iph3{font-size:15px;margin:12px 0 6px}
 #ipgTabs{margin-bottom:8px}
-.ipjump{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.ipjump button{font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
-.ipjump button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-#vIpo section[id^="ipSec"]{scroll-margin-top:70px}
+/* IPO tab: sticky section bar */
+.ipnav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px max(3vw,16px)}
+.ipnav-in{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ipnav-in::-webkit-scrollbar{display:none}
+.ipnav button{flex:none;white-space:nowrap;font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;transition:background .15s,color .15s}
+.ipnav button:hover{border-color:var(--accent)}
+.ipnav button.ipnav-hot{border-color:var(--accent);font-weight:600}
+.ipnav button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#ipgTabs{display:none}
+.ipnav button[hidden]{display:none}
+@media (max-width:480px){.ipnav-in{gap:6px}.ipnav button{padding:6px 11px;font-size:13.5px}}

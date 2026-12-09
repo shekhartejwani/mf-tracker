@@ -35,9 +35,9 @@ function sectorLine(sec) {
 }
 
 function render() {
-  if (!D) { $('ipMeta').textContent = 'IPO data is not available yet. It is added by the daily update.'; return; }
-  $('ipMeta').textContent = `Offer documents from SEBI; prices from BSE, ${dmy(D.asOf)}. Updated every day.`;
-  renderPipe(); renderListed(); renderGlobal(); renderSectors(); renderNews();
+  syncMarkets();
+  if (!D) return;
+  renderPipe(); renderListed(); renderSectors(); renderNews();
 }
 
 function renderPipe() {
@@ -106,11 +106,38 @@ function renderNews() {
   $('ipNews').innerHTML = a.length ? a.map(x => `<li><a href="${esc(x.u)}" rel="noopener" target="_blank">${esc(x.t)}</a> <small>${esc(x.s)}${x.ts ? ' · ' + new Date(x.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</small></li>`).join('') : '<li class="meta">No IPO headlines right now.</li>';
 }
 
+// ---- market bar: India shows the India sections; any other market shows that country's IPOs ----
+const MK = { k: 'in' };
+const IN_SECS = ['ipSecPipe', 'ipSecRecent', 'ipSecSect', 'ipSecNews'];
+function setMarket(k, scroll) {
+  const ms = G?.markets || [];
+  if (k !== 'in' && !ms.some(m => m.k === k)) k = 'in';
+  MK.k = k;
+  const india = k === 'in';
+  IN_SECS.forEach(id => { const el = $(id); if (el) el.hidden = !india; });
+  $('ipSecWorld').hidden = india; $('ipIntroIn').hidden = !india; $('ipIntroW').hidden = india;
+  $('ipJump').querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === k));
+  if (!india) { gst.k = k; gst.more = false; const m = ms.find(x => x.k === k); $('ipgTitle').textContent = m ? `${m.name}: upcoming and recent IPOs` : 'IPOs'; renderGlobal(); }
+  metaLine();
+  try { localStorage.setItem('mf_ipo_mk', k); } catch {}
+  if (scroll) { const top = $('vIpo').getBoundingClientRect().top + scrollY; if (scrollY > top) scrollTo({ top, behavior: 'smooth' }); }
+}
+function metaLine() {
+  if (MK.k === 'in') { $('ipMeta').textContent = D ? `Offer documents from SEBI; prices from BSE, ${dmy(D.asOf)}. Updated every day.` : 'IPO data is not available yet. It is added by the daily update.'; return; }
+  const m = (G?.markets || []).find(x => x.k === MK.k);
+  $('ipMeta').textContent = m ? `${m.exch}. Updated ${dmy(G.generatedAt.slice(0, 10))}, every day.` : '';
+}
+function syncMarkets() { // hide a market button when that market has no data today
+  const have = new Set((G?.markets || []).map(m => m.k));
+  $('ipJump').querySelectorAll('[data-m]').forEach(b => { b.hidden = b.dataset.m !== 'in' && !have.has(b.dataset.m); });
+  let saved = 'in'; try { saved = localStorage.getItem('mf_ipo_mk') || 'in'; } catch {}
+  setMarket(MK.k !== 'in' ? MK.k : saved);
+}
+
 // ---- events ----
 $('vIpo').addEventListener('click', e => {
   const s = e.target.closest('[data-stock]'); if (s) { window.MFS?.open(+s.dataset.stock); return; }
   const c = e.target.closest('.ipchip'); if (c) { st.sec = st.sec === c.dataset.sec ? '' : c.dataset.sec; st.more = false; renderListed(); return; }
-  const j = e.target.closest('[data-j]'); if (j) { $(j.dataset.j)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.id === 'ipMore') { st.more = true; renderListed(); }
   const g = e.target.closest('[data-g]'); if (g) { gst.k = g.dataset.g; gst.more = false; renderGlobal(); return; }
   if (e.target.id === 'ipgMore') { gst.more = true; renderGlobal(); }
@@ -118,6 +145,7 @@ $('vIpo').addEventListener('click', e => {
 $('ipBoard').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; st.board = b.dataset.b; st.sec = ''; st.more = false; $('ipBoard').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderListed(); });
 $('ipSec').addEventListener('change', e => { st.sec = e.target.value; st.more = false; renderListed(); });
 $('ipSort').addEventListener('change', e => { st.sort = e.target.value; renderListed(); });
+$('ipJump').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMarket(b.dataset.m, true); });
 $('ipgSort').addEventListener('change', e => { gst.sort = e.target.value; renderGlobal(); });
 window.addEventListener('mf:view', e => { if (e.detail === 'ipo') load().then(render); });
 (window.MF_EXTRA = window.MF_EXTRA || {}).ipo = 'vIpo';
