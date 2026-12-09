@@ -468,6 +468,72 @@ const lowCost = f => { const c = MFX.cat.get(f.sub)?.ter[f.plan]; return f.ter !
 MFX.rowFacts = f => (f.aum != null || f.ter != null)
   ? `<span class="facts">${f.aum != null ? 'Size ' + cr(f.aum) : ''}${f.aum != null && f.ter != null ? ' · ' : ''}${f.ter != null ? 'Expense ' + f.ter.toFixed(2) + '%' : ''}${lowCost(f) ? ' <em class="badge">Low cost</em>' : ''}</span>` : '';
 
+// ---------- fund managers: who runs the fund, and how their other funds have done ----------
+// Names come from data/managers.json (Kuvera's fund data matched to AMFI schemes by ISIN, refreshed weekly).
+let MG = null, mgLoad = null;
+const skey = f => f.amc + '|' + f.name;
+function loadMgr() {
+  return mgLoad ||= fetch(window.MF.BASE + 'data/managers.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return null;
+    const by = new Map(), who = new Map();
+    for (const [c, ix] of Object.entries(j.s)) {
+      const f = window.MF.byCode.get(+c); if (!f) continue;
+      const ns = ix.map(i => j.names[i]); by.set(skey(f), ns);
+      for (const n of ns) { if (!who.has(n)) who.set(n, []); who.get(n).push(f); }
+    }
+    return MG = { by, who, asOf: j.asOf };
+  }).catch(() => null);
+}
+const mgrOf = f => MG?.by.get(skey(f)) || null;
+MFX.managers = f => loadMgr().then(() => mgrOf(f));
+const typical = new Map(); // category typical (median) return, direct growth funds
+function typ(sub, i) {
+  const k = sub + '|' + i; if (typical.has(k)) return typical.get(k);
+  const v = window.MF.median(funds.filter(x => x.sub === sub && x.plan === 'Direct' && x.opt === 'Growth' && x.ret[i] != null).map(x => x.ret[i]).sort((a, b) => a - b));
+  typical.set(k, v); return v;
+}
+function fillMgr(f) {
+  const box = $('dMgr'); if (!box) return;
+  loadMgr().then(() => {
+    if ($('dMgr') !== box) return; // another fund was opened meanwhile
+    const ns = mgrOf(f);
+    box.innerHTML = ns
+      ? `<span>Fund manager${ns.length > 1 ? 's' : ''}</span><b class="mgrs">${ns.map(n => `<button type="button" class="link" data-mgr="${esc(n)}">${esc(n)}</button>`).join('<i>, </i>')}</b><small>Tap a name to see how their other funds did</small>`
+      : `<span>Fund managers</span><b>–</b><small>${MG ? 'Not available for this fund' : 'Could not load right now'}</small>`;
+  });
+}
+function showMgr(name, cur) {
+  const M = window.MF, P = M.P, i3 = P.indexOf('3Y'), i5 = P.indexOf('5Y');
+  const list = (MG?.who.get(name) || []).slice().sort((a, b) => (b.ret[i3] ?? -1e9) - (a.ret[i3] ?? -1e9));
+  const rated = list.filter(f => f.ret[i3] != null && typ(f.sub, i3) != null);
+  const beat = rated.filter(f => f.ret[i3] > typ(f.sub, i3)).length;
+  const p = $('dMgrP');
+  p.innerHTML = `<h3 class="gfh">Funds managed by ${esc(name)} <span class="na">(${list.length} fund${list.length > 1 ? 's' : ''}, Direct plan shown)</span></h3>
+    ${rated.length ? `<p class="mgsum"><b>${beat} of ${rated.length}</b> funds with a 3-year record did better than the typical fund in their category.${rated.length >= 3 ? (beat / rated.length >= .6 ? ' A strong record.' : beat / rated.length <= .4 ? ' A weaker record than most.' : ' A mixed record.') : ''}</p>` : '<p class="meta">None of these funds has a 3-year record yet.</p>'}
+    <div class="tw"><table class="rtab mgtab"><thead><tr><th>Fund</th><th class="n">3Y a year</th><th class="n">Category typical</th><th class="n">5Y a year</th></tr></thead><tbody>
+    ${list.slice(0, 30).map(f => { const t = typ(f.sub, i3), v = f.ret[i3];
+      return `<tr${f === cur || skey(f) === skey(cur) ? ' class="me"' : ''}><td><button type="button" class="link" data-code="${f.code}">${esc(M.shortName(f.name))}</button><small>${esc(f.sub)}${(mgrOf(f) || []).length > 1 ? ' · with ' + (mgrOf(f).length - 1) + ' other' + (mgrOf(f).length > 2 ? 's' : '') : ''}</small></td>
+        <td class="n ${v == null || t == null ? '' : v > t ? 'up' : 'dn'}"><b>${v == null ? '–' : pct(v)}</b></td><td class="n">${t == null ? '–' : pct(t)}</td><td class="n">${f.ret[i5] == null ? '–' : pct(f.ret[i5])}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${list.length > 30 ? `<p class="meta">Showing 30 of ${list.length}.</p>` : ''}
+    <p class="meta">Green = better than the typical (median) Direct growth fund in the same category over 3 years. Most funds have more than one manager, some only handle a part (such as overseas shares), and managers move, so a fund's past return is not all down to one person. Names from Kuvera's fund data, matched to AMFI by ISIN, as of ${MG?.asOf ? M.dmy(MG.asOf.slice(0, 10)) : '–'}. Past performance does not guarantee future returns. Not investment advice.</p>`;
+  p.hidden = false;
+  p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  window.dispatchEvent(new CustomEvent('mf:count', { detail: { p: 'fund-manager-view', t: 'Looked at a fund manager' } }));
+}
+MFX.mgrList = () => loadMgr().then(() => MG ? [...MG.who] : []);
+MFX.openManager = name => loadMgr().then(() => {
+  const fs = MG?.who.get(name); if (!fs?.length) return;
+  const f = fs.slice().sort((a, b) => (b.aum || 0) - (a.aum || 0))[0];
+  window.MF.openFund(f.code);
+  setTimeout(() => { if ($('dMgrP')) showMgr(name, f); }, 60);
+});
+let mgrCur = null;
+$('dFacts').addEventListener('click', e => {
+  const m = e.target.closest('[data-mgr]'); if (m) { showMgr(m.dataset.mgr, mgrCur); return; }
+  const c = e.target.closest('#dMgrP [data-code]'); if (c) window.MF.openFund(+c.dataset.code);
+});
+
 // ---------- facts + risk in the fund dialog ----------
 window.addEventListener('mf:fundopen', e => {
   const f = e.detail, M = window.MF, c = MFX.cat.get(f.sub), X = M.D.extras || {};
@@ -486,7 +552,9 @@ window.addEventListener('mf:fundopen', e => {
       <div><span>Fund size (AUM)</span><b>${cr(f.aum)}</b><small>${f.aum != null ? 'Average, ' + esc(X.aum?.period || '') + ' · all plans' : 'Not reported'}</small></div>
       <div><span>Expense ratio</span><b>${f.ter != null ? f.ter.toFixed(2) + '% a year' : '–'}</b><small>${f.ter != null ? (terAvg != null ? `Category average ${terAvg.toFixed(2)}% (${esc(f.plan)})` : esc(f.plan) + ' plan') : 'Not reported'}</small></div>
       <div><span>Category</span><b>${esc(f.sub)}</b><small>${c ? c.n + ' funds to compare with' : ''}</small></div>
+      <div id="dMgr" class="mgr"><span>Fund managers</span><b>…</b><small>Loading</small></div>
     </div>
+    <div id="dMgrP" class="mgrp" hidden></div>
     ${f.risk ? `<h3 class="gfh">Risk over 3 years <span class="na">(fund vs ${esc(f.sub)} average)</span></h3>
     <table class="rtab risk"><thead><tr><th>Measure</th><th class="n">This fund</th><th class="n">Category avg.</th><th>What it means</th></tr></thead><tbody>
       ${RISK.filter(r => r[1] !== 3 || showBeta).map(([name, i, unit, better, why]) => {
@@ -497,6 +565,7 @@ window.addEventListener('mf:fundopen', e => {
     </tbody></table>
     <p class="meta">Calculated from monthly NAVs, ${esc(X.risk?.from ? M.dmy(X.risk.from) : '')} to ${esc(X.risk?.to ? M.dmy(X.risk.to) : '')}. Safe rate used: ${X.risk?.riskFree ?? '–'}% (overnight funds). Beta is measured against the Nifty 50. Green = better than the category average. Past risk can change.</p>`
     : '<p class="meta">Risk numbers need 3 years of NAV history; this fund doesn’t have that yet.</p>'}`;
+  mgrCur = f; fillMgr(f);
 });
 
 // ---------- chart modes: NAV / SIP returns / rolling returns ----------
@@ -638,6 +707,7 @@ function openCompare() {
   Promise.allSettled(fs.map(f => M.fetchHistory(f.code))).then(() => { if ($('cdlg').open) renderCompare(); });
 }
 function renderCompare() {
+  if (!MG) loadMgr().then(m => { if (m && $('cdlg').open) renderCompare(); });
   const M = window.MF, fs = cmp.map(c => M.byCode.get(c)).filter(Boolean);
   document.querySelectorAll('#cRanges button').forEach(b => b.classList.toggle('on', b.dataset.r === cRange));
   // Chart: growth of ₹100 from the common start date.
@@ -669,6 +739,7 @@ function renderCompare() {
     ...['1Y', '3Y', '5Y', '10Y'].map(p => [`Return ${p}${M.CAGR.has(p) ? ' (a year)' : ''}`, f => f.ret[idx(p)], 'high', v => `<span class="${cls(v)}">${pct(v)}</span>`]),
     ['Fund size', f => f.aum, 'info', cr],
     ['Expense ratio', f => f.ter, 'low', v => v == null ? '–' : v.toFixed(2) + '%'],
+    ['Fund managers', f => MG ? esc((mgrOf(f) || ['–']).join(', ')) : 'Loading…'],
     ['Volatility (3Y)', f => f.risk?.[0] ?? null, 'low', v => v == null ? '–' : v.toFixed(2) + '%'],
     ['Sharpe ratio (3Y)', f => f.risk?.[1] ?? null, 'high', v => num(v)],
     ['Sortino ratio (3Y)', f => f.risk?.[2] ?? null, 'high', v => num(v)],

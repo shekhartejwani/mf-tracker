@@ -349,3 +349,22 @@ body:has(dialog[open]) .fmitra{display:none}
 @keyframes mvpulse{50%{transform:scale(1.1)}}
 @media (max-width:760px){.fm-s{right:58px}.fm-p{bottom:104px;width:230px}}
 @media (prefers-reduced-motion:reduce){.fm-s,.mtalk .fm-s,.mtalk .mmouth{animation:none}}
+
+/* Fund managers */
+.gt.tm{background:light-dark(#f3e8ff,#2e1a47);color:light-dark(#7e22ce,#d8b4fe)}
+.kv>div.mgr{grid-column:1/-1}
+.kv b.mgrs{font-size:16px;line-height:1.5}
+.kv b.mgrs .link{color:var(--accent);font-weight:800;text-decoration-color:currentColor}
+.kv b.mgrs i{font-style:normal;color:var(--mute)}
+.mgrp{margin-top:14px;padding:14px;border:2px solid var(--accent);border-radius:var(--r);background:light-dark(#f4fbfa,#0f2421)}
+.mgrp[hidden]{display:none}
+.mgrp .mgsum{margin:6px 0 10px}
+.mgtab td small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.mgtab .link{font-weight:700;color:var(--ink,inherit)}
+.mgtab tr.me td{background:light-dark(#e8f7f5,#123a37)}
+.mgrp .mgsum b{display:inline}
+.mgrp .tw{overflow-x:auto}
+.mgtab{width:100%}
+.mgtab td,.mgtab th{padding:8px 6px}
+@media (max-width:560px){.mgrp{padding:12px 10px}.mgtab th:nth-child(4),.mgtab td:nth-child(4){display:none}.mgtab{font-size:14px}}
+.mgrp .mgsum{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.45}

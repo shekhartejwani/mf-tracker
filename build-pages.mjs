@@ -13,6 +13,13 @@ const [dataDir = 'data', outDir = '_site'] = process.argv.slice(2);
 const SITE = (process.env.SITE_URL || 'https://shekhartejwani.github.io/mf-tracker/').replace(/\/?$/, '/');
 const D = JSON.parse(await readFile(join(dataDir, 'funds.json'), 'utf8'));
 const P = D.periods;
+// Fund managers (optional): data/managers.json from build-managers.mjs, keyed by one code per scheme.
+const MGR = new Map();
+try {
+  const m = JSON.parse(await readFile(join(dataDir, 'managers.json'), 'utf8'));
+  const nameOf = new Map(D.rows.map(r => [String(r[0]), r[2] + '|' + r[1]]));
+  for (const [c, ix] of Object.entries(m.s)) if (nameOf.has(c)) MGR.set(nameOf.get(c), ix.map(i => m.names[i]));
+} catch {}
 const LABEL = { '1D': '1 day', '1W': '1 week', '1M': '1 month', '3M': '3 months', '6M': '6 months', '1Y': '1 year', '3Y': '3 years', '5Y': '5 years', '10Y': '10 years' };
 const CAGR = new Set(['3Y', '5Y', '10Y']);
 const iy = P.indexOf('1Y'), i3 = P.indexOf('3Y'), i5 = P.indexOf('5Y');
@@ -103,6 +110,7 @@ function fundPage(f) {
 ${simple}<div class="card kpis"><div><span>Price of one unit (NAV), ${dmy(f.date)}</span><b>₹${inr(f.nav)}</b><small>A high or low NAV does not make a fund costly or cheap.</small></div><div><span>Return</span><b class="${cls(f.ret[best])}">${esc(head)}</b><small>${CAGR.has(P[best]) ? 'Average growth per year.' : 'Total growth over the period.'}</small></div>
 <div><span>Yearly fee (expense ratio)</span><b>${f.ter != null ? f.ter.toFixed(2) + '%' : '–'}</b><small>Taken from your money every year; returns shown are after it. Lower is better.</small></div><div><span>Money the fund manages</span><b>${cr(f.aum)}</b><small>Size of the fund across all investors.</small></div>${rk3}</div>
 ${twinTxt}
+${MGR.has(f.amc + '|' + f.name) ? `<p><b>Fund manager${MGR.get(f.amc + '|' + f.name).length > 1 ? 's' : ''}:</b> ${esc(MGR.get(f.amc + '|' + f.name).join(', '))}. <span class="note">Most funds have more than one manager, and managers change. <a href="../#fund=${f.code}">See how their other funds did</a>.</span></p>` : ''}
 <div class="btns"><a class="btn" href="../#fund=${f.code}">Open interactive chart</a><a class="btn alt" href="../${cUrl(f.sub)}">All ${esc(cat(f.sub))} funds</a><a class="btn wa" href="${wa(`${nm}: ${head}`, SITE + path)}" rel="noopener">Share on WhatsApp</a></div>
 <h2>Returns</h2><div class="card tw"><table><thead><tr><th>Period</th><th class="n">This fund</th><th class="n">Typical similar fund</th></tr></thead><tbody>
 ${P.map((p, k) => `<tr><td>${LABEL[p]}${CAGR.has(p) ? ' <span class="meta">(per year)</span>' : ''}</td><td class="n ${cls(f.ret[k])}"><b>${pct(f.ret[k])}</b></td><td class="n">${pct(med[k])}</td></tr>`).join('')}
@@ -148,6 +156,7 @@ function about() {
 <li><b>Fund NAVs:</b> the official daily NAV file and NAV history published by <a href="https://www.amfiindia.com/net-asset-value" rel="noopener">AMFI</a> (Association of Mutual Funds in India). Updated twice a day, at about 12:20 AM and 7:50 AM IST.</li>
 <li><b>Fund size (AUM):</b> AMFI's average assets under management, quarterly, total of all plans of a scheme.</li>
 <li><b>Expense ratio:</b> AMFI's total expense ratio (TER) data for each plan.</li>
+<li><b>Fund managers:</b> names from Kuvera's public fund data, matched to each AMFI scheme by ISIN and refreshed weekly. Not available for most ETFs. A fund's past return is usually the work of several people.</li>
 <li><b>Full price charts:</b> loaded live from <a href="https://www.mfapi.in" rel="noopener">mfapi.in</a>, which republishes AMFI data.</li>
 <li><b>Stocks:</b> BSE official end-of-day prices. <b>Indices, world markets, commodities, currencies:</b> Yahoo Finance (unofficial, may be delayed). <b>Live rupee rates:</b> Coinbase's public rates.</li>
 <li><b>News:</b> headlines and links from established publishers and regulators only; the summaries quote what those reports say.</li></ul></div>

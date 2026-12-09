@@ -174,20 +174,21 @@ async function buildIndex() {
   idx = items;
   window.MFS?.load().then(() => { for (const r of window.MFS.rows()) idx.push({ t: 's', id: r.code, name: r.name, sub: `${r.tk} · ${r.sec} · ₹${r.close.toLocaleString('en-IN')}`, hay: (r.name + ' ' + r.tk + ' ' + r.code).toLowerCase(), size: r.turn / 1e5 }); }).catch(() => {});
   window.MFG?.load().then(G => { for (const m of G?.markets || []) idx.push({ t: 'g', id: m.sym, name: m.name, sub: `${{ index: 'Index', stock: 'Stock', etf: 'ETF', commodity: 'Commodity', cetf: 'Commodity ETF' }[m.kind] || m.kind} · ${m.country || m.region || ''}`, hay: (m.name + ' ' + m.sym + ' ' + (m.country || '')).toLowerCase(), size: m.kind === 'index' ? 1e9 : 0 }); }).catch(() => {});
+  window.MFX?.mgrList?.().then(L => { for (const [n, fs] of L) idx.push({ t: 'm', id: n, name: n, sub: `Fund manager · ${fs.length} fund${fs.length > 1 ? 's' : ''}`, hay: n.toLowerCase(), size: 1e6 + fs.length }); }).catch(() => {});
   return idx;
 }
-const TYPE = { f: 'Fund', s: 'Stock', g: 'Market' };
-function search(q, types = 'fsg', limit = 12) {
+const TYPE = { f: 'Fund', s: 'Stock', g: 'Market', m: 'Manager' };
+function search(q, types = 'fsgm', limit = 12) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length || !idx) return [];
   const hits = idx.filter(x => types.includes(x.t) && words.every(w => x.hay.includes(w)));
   const first = words[0];
   hits.sort((a, b) => (b.name.toLowerCase().startsWith(first) - a.name.toLowerCase().startsWith(first)) || (b.t === 'g') - (a.t === 'g') || b.size - a.size);
   // Mix types so stocks and indices are not buried under funds.
-  const out = [], per = { f: 7, s: 5, g: 4 };
+  const out = [], per = { f: 7, s: 5, g: 4, m: 3 };
   for (const h of hits) { if (per[h.t]-- > 0) out.push(h); if (out.length >= limit) break; }
   return out;
 }
-function openItem(it) { if (it.t === 'f') M.openFund(it.id); else if (it.t === 's') window.MFS.open(it.id); else window.MFG.open(it.id); }
+function openItem(it) { if (it.t === 'f') M.openFund(it.id); else if (it.t === 'm') window.MFX.openManager(it.id); else if (it.t === 's') window.MFS.open(it.id); else window.MFG.open(it.id); }
 let sel = -1, res = [];
 function showRes() {
   const box = $('gres');
