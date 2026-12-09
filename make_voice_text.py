@@ -25,9 +25,9 @@ def page(T, k):
     return ' '.join(p for p in parts if p)
 
 SCREENS = {  # app screen -> guide pages that explain it
-    'home': ['p4'], 'news': ['p5'], 'performance': ['p6', 'p7', 'p8'], 'plan': ['p9', 'p10', 'p11', 'pg1', 'pg2'], 'ipo': ['pip'], 'bonds': ['pbd'],
-    'baskets': ['p11'], 'calc': ['p12', 'p13', 'p14'], 'watch': ['p15'], 'portfolio': ['p16', 'p17'],
-    'stocks': ['p18'], 'global': ['p18'], 'commodities': ['p18'],
+    'home': ['p4', 'psc'], 'news': ['pnw'], 'performance': ['p6', 'm78'], 'plan': ['p9', 'm1011', 'pg1', 'pg2'], 'ipo': ['pip'], 'bonds': ['pbd'],
+    'baskets': ['m1011'], 'calc': ['mcalc'], 'watch': ['mtrack'], 'portfolio': ['mtrack'],
+    'stocks': ['p18', 'psc'], 'global': ['p18'], 'commodities': ['p18'],
 }
 
 out = {}

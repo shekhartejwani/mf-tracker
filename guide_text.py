@@ -451,9 +451,85 @@ NEW = {
           'tip': 'કોઈપણ કંપની બોન્ડ કે NCD ખરીદતાં પહેલાં તેનું ક્રેડિટ રેટિંગ જુઓ.'},
  },
 }
+NEW2 = {
+ 'en': {
+  'pnw': {'title': 'Read the news that matters', 'sub': 'Trusted headlines, filtered for what you own',
+          'steps': ['Open <b>News</b>: 300+ headlines from trusted publishers like Mint, Economic Times, BBC and Reuters, updated every few minutes.',
+                    'Filter by <b>topic</b>, <b>sector</b> or <b>source</b>, or search a company, like <b>Infosys</b> or <b>RBI</b>.',
+                    'On <b>Markets</b>, <b>“Why markets moved”</b> turns the day\'s news into plain reasons, with the papers that reported each one.',
+                    '<b>IPOs</b> and <b>Bonds</b> have their own news, and every overseas IPO links to its latest news.'],
+          'tip': 'News explains why prices moved. One headline is rarely a reason to buy or sell: check if it changes the company\'s long-term story.'},
+  'psc': {'title': 'See which sectors are leading', 'sub': 'Sector performance at a glance',
+          'steps': ['<b>Markets → Sectors today</b>: a colour map of every Nifty sector index. Green is up, red is down.',
+                    '<b>Stocks → Median return by sector</b>: how the typical stock in each sector did. Tap a sector to see its stocks.',
+                    '<b>IPOs</b>: every company in the pipeline shows how its sector has done in a year and 3 months, and the best stocks in it.',
+                    '<b>Bonds</b> by sector and the <b>Global</b> plan\'s sector funds show the same picture for fixed income and other markets.'],
+          'tip': 'A strong sector can still hold weak companies, and a weak sector can be cheap. Use sector trends to ask better questions, not as a buy signal.'},
+  'pck': {'title': 'Make better decisions', 'sub': "Mitra's 5-step checklist before you invest",
+          'steps': ['<b>Goal and time first</b>: use <b>Plan</b> to match your mix to how many years you can stay invested.',
+                    '<b>Compare, don\'t chase</b>: look at cost, consistency over 3–5 years and ups and downs, not just last year\'s return.',
+                    '<b>Check the context</b>: read the <b>News</b> and <b>sector performance</b> to understand why something has moved.',
+                    '<b>Spread your money</b> across categories, sectors and, if you like, other countries (the <b>Global</b> tab).',
+                    '<b>Review once a year</b> in <b>Portfolio</b>: your real return (XIRR) shows what is working.'],
+          'tip': 'This app gives you facts, not tips. For advice that fits your whole situation, talk to a SEBI-registered investment adviser.'},
+ },
+ 'hi': {
+  'pnw': {'title': 'ज़रूरी खबरें पढ़ें', 'sub': 'भरोसेमंद सुर्खियाँ, आपके निवेश के हिसाब से छाँटी हुई',
+          'steps': ['<b>News</b> खोलें: Mint, Economic Times, BBC और Reuters जैसे भरोसेमंद प्रकाशकों की 300+ सुर्खियाँ, हर कुछ मिनट में अपडेट।',
+                    '<b>विषय</b>, <b>सेक्टर</b> या <b>स्रोत</b> से छाँटें, या कोई कंपनी खोजें, जैसे <b>Infosys</b> या <b>RBI</b>।',
+                    '<b>Markets</b> पर <b>“Why markets moved”</b> दिन की खबरों को आसान कारणों में बदलता है, साथ में वे अख़बार जिन्होंने हर कारण बताया।',
+                    '<b>IPOs</b> और <b>Bonds</b> की अपनी खबरें हैं, और हर विदेशी IPO उसकी ताज़ा खबरों से जुड़ा है।'],
+          'tip': 'खबरें बताती हैं कि भाव क्यों बदले। एक सुर्खी शायद ही खरीदने या बेचने की वजह होती है: देखें कि क्या इससे कंपनी की लंबी कहानी बदलती है।'},
+  'psc': {'title': 'देखें कौन से सेक्टर आगे हैं', 'sub': 'एक नज़र में सेक्टर का प्रदर्शन',
+          'steps': ['<b>Markets → Sectors today</b>: हर Nifty सेक्टर इंडेक्स का रंगीन नक्शा। हरा यानी ऊपर, लाल यानी नीचे।',
+                    '<b>Stocks → Median return by sector</b>: हर सेक्टर के आम शेयर ने कैसा किया। उसके शेयर देखने के लिए सेक्टर पर टैप करें।',
+                    '<b>IPOs</b>: आने वाली हर कंपनी के साथ दिखता है कि उसके सेक्टर ने एक साल और 3 महीने में कैसा किया, और उसके सबसे अच्छे शेयर।',
+                    'सेक्टर के हिसाब से <b>Bonds</b> और <b>Global</b> योजना के सेक्टर फंड यही तस्वीर फिक्स्ड इनकम और दूसरे बाज़ारों के लिए दिखाते हैं।'],
+          'tip': 'मज़बूत सेक्टर में भी कमज़ोर कंपनियाँ हो सकती हैं, और कमज़ोर सेक्टर सस्ता हो सकता है। सेक्टर के रुझान से बेहतर सवाल पूछें, इसे खरीदने का संकेत न मानें।'},
+  'pck': {'title': 'बेहतर फ़ैसले लें', 'sub': 'निवेश से पहले मित्र की 5 कदम वाली चेकलिस्ट',
+          'steps': ['<b>पहले लक्ष्य और समय</b>: <b>Plan</b> से अपना मिक्स इस हिसाब से बनाएँ कि आप कितने साल निवेश रख सकते हैं।',
+                    '<b>तुलना करें, पीछा नहीं</b>: सिर्फ़ पिछले साल का रिटर्न नहीं, बल्कि खर्च, 3–5 साल की स्थिरता और उतार-चढ़ाव देखें।',
+                    '<b>संदर्भ समझें</b>: कोई चीज़ क्यों बदली, यह समझने के लिए <b>News</b> और <b>सेक्टर का प्रदर्शन</b> देखें।',
+                    '<b>पैसा बाँटें</b>: अलग-अलग कैटेगरी, सेक्टर और चाहें तो दूसरे देशों में भी (<b>Global</b> टैब)।',
+                    '<b>साल में एक बार समीक्षा करें</b> <b>Portfolio</b> में: आपका असली रिटर्न (XIRR) बताता है कि क्या काम कर रहा है।'],
+          'tip': 'यह ऐप तथ्य देता है, टिप्स नहीं। आपकी पूरी स्थिति के हिसाब से सलाह के लिए SEBI में पंजीकृत निवेश सलाहकार से बात करें।'},
+ },
+ 'gu': {
+  'pnw': {'title': 'મહત્ત્વના સમાચાર વાંચો', 'sub': 'વિશ્વસનીય હેડલાઇન્સ, તમારા રોકાણ પ્રમાણે ગાળેલી',
+          'steps': ['<b>News</b> ખોલો: Mint, Economic Times, BBC અને Reuters જેવા વિશ્વસનીય પ્રકાશકોની 300+ હેડલાઇન્સ, દર થોડી મિનિટે અપડેટ.',
+                    '<b>વિષય</b>, <b>સેક્ટર</b> કે <b>સ્રોત</b> થી ગાળો, અથવા કોઈ કંપની શોધો, જેમ કે <b>Infosys</b> કે <b>RBI</b>.',
+                    '<b>Markets</b> પર <b>“Why markets moved”</b> દિવસના સમાચારને સરળ કારણોમાં ફેરવે છે, સાથે તે અખબારો જેમણે દરેક કારણ જણાવ્યું.',
+                    '<b>IPOs</b> અને <b>Bonds</b> ના પોતાના સમાચાર છે, અને દરેક વિદેશી IPO તેના તાજા સમાચાર સાથે જોડાયેલો છે.'],
+          'tip': 'સમાચાર જણાવે છે કે ભાવ કેમ બદલાયા. એક હેડલાઇન ભાગ્યે જ ખરીદવા કે વેચવાનું કારણ બને છે: જુઓ કે તેનાથી કંપનીની લાંબી વાર્તા બદલાય છે કે નહીં.'},
+  'psc': {'title': 'જુઓ કયા સેક્ટર આગળ છે', 'sub': 'એક નજરમાં સેક્ટરનું પ્રદર્શન',
+          'steps': ['<b>Markets → Sectors today</b>: દરેક Nifty સેક્ટર ઇન્ડેક્સનો રંગીન નકશો. લીલું એટલે ઉપર, લાલ એટલે નીચે.',
+                    '<b>Stocks → Median return by sector</b>: દરેક સેક્ટરના સામાન્ય શેરે કેવું કર્યું. તેના શેર જોવા સેક્ટર પર ટેપ કરો.',
+                    '<b>IPOs</b>: આવનારી દરેક કંપની સાથે દેખાય છે કે તેના સેક્ટરે એક વર્ષ અને 3 મહિનામાં કેવું કર્યું, અને તેના સૌથી સારા શેર.',
+                    'સેક્ટર પ્રમાણે <b>Bonds</b> અને <b>Global</b> યોજનાના સેક્ટર ફંડ આ જ ચિત્ર ફિક્સ્ડ ઇન્કમ અને બીજાં બજારો માટે બતાવે છે.'],
+          'tip': 'મજબૂત સેક્ટરમાં પણ નબળી કંપનીઓ હોઈ શકે, અને નબળું સેક્ટર સસ્તું હોઈ શકે. સેક્ટરના વલણથી સારા પ્રશ્નો પૂછો, તેને ખરીદીનો સંકેત ન માનો.'},
+  'pck': {'title': 'વધુ સારા નિર્ણય લો', 'sub': 'રોકાણ પહેલાં મિત્રની 5 પગલાંની ચેકલિસ્ટ',
+          'steps': ['<b>પહેલાં લક્ષ્ય અને સમય</b>: <b>Plan</b> થી તમારું મિક્સ એ પ્રમાણે બનાવો કે તમે કેટલાં વર્ષ રોકાણ રાખી શકો.',
+                    '<b>સરખામણી કરો, પીછો નહીં</b>: ફક્ત ગયા વર્ષનું વળતર નહીં, પણ ખર્ચ, 3–5 વર્ષની સ્થિરતા અને ચઢ-ઉતાર જુઓ.',
+                    '<b>સંદર્ભ સમજો</b>: કોઈ વસ્તુ કેમ બદલાઈ તે સમજવા <b>News</b> અને <b>સેક્ટરનું પ્રદર્શન</b> જુઓ.',
+                    '<b>પૈસા વહેંચો</b>: જુદી જુદી કેટેગરી, સેક્ટર અને ઇચ્છો તો બીજા દેશોમાં પણ (<b>Global</b> ટેબ).',
+                    '<b>વર્ષમાં એક વાર સમીક્ષા કરો</b> <b>Portfolio</b> માં: તમારું સાચું વળતર (XIRR) બતાવે છે કે શું કામ કરે છે.'],
+          'tip': 'આ એપ તથ્યો આપે છે, ટિપ્સ નહીં. તમારી આખી સ્થિતિ પ્રમાણે સલાહ માટે SEBI માં નોંધાયેલા રોકાણ સલાહકાર સાથે વાત કરો.'},
+ },
+}
 for _k, _v in NEW.items(): {'en': EN, 'hi': HI, 'gu': GU}[_k].update(_v)
+for _k, _v in NEW2.items(): {'en': EN, 'hi': HI, 'gu': GU}[_k].update(_v)
+
+# Merged pages, so the whole guide fits in 20 pages. Steps reuse the translated text above.
+_MT = {'m78': {'en': ('Understand and compare funds', 'Chart, cost and risk, side by side'), 'hi': ('फंड समझें और तुलना करें', 'चार्ट, खर्च और जोखिम, साथ-साथ'), 'gu': ('ફંડ સમજો અને સરખામણી કરો', 'ચાર્ટ, ખર્ચ અને જોખમ, સાથે સાથે')},
+       'm1011': {'en': ('Make the mix yours, pick funds',), 'hi': ('मिक्स अपना बनाएँ, फंड चुनें',), 'gu': ('મિક્સ તમારું બનાવો, ફંડ પસંદ કરો',)},
+       'mtrack': {'en': ('Track your money',), 'hi': ('अपने पैसे पर नज़र रखें',), 'gu': ('તમારા પૈસા પર નજર રાખો',)}}
+for _l, _T in {'en': EN, 'hi': HI, 'gu': GU}.items():
+    _T['m78'] = {'title': _MT['m78'][_l][0], 'sub': _MT['m78'][_l][1], 'steps': [_T['p7']['steps'][0], _T['p7']['steps'][2], _T['p8']['steps'][0], _T['p8']['steps'][2]], 'tip': _T['p7']['tip']}
+    _T['m1011'] = {'title': _MT['m1011'][_l][0], 'sub': _T['p11']['sub'], 'steps': [_T['p10']['steps'][1], _T['p10']['steps'][3], _T['p11']['steps'][1], _T['p11']['steps'][3]], 'tip': _T['p11']['tip']}
+    _T['mcalc'] = {'title': _T['p12']['title'], 'sub': _T['p12']['sub'], 'steps': _T['p12']['steps'][:4], 'tip': _T['p13']['tip']}
+    _T['mtrack'] = {'title': _MT['mtrack'][_l][0], 'sub': _T['p16']['sub'], 'steps': [_T['p15']['steps'][0], _T['p15']['steps'][1], _T['p16']['steps'][2], _T['p17']['steps'][2]], 'tip': _T['p17']['tip']}
 
 # Order of the content pages (cover and closing page come before and after).
-ORDER = ['p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'pg1', 'pg2', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'pip', 'pbd', 'p19']
+ORDER = ['p2', 'p3', 'p4', 'p6', 'm78', 'p9', 'm1011', 'pg1', 'pg2', 'mcalc', 'mtrack', 'p18', 'pnw', 'psc', 'pip', 'pbd', 'pck', 'p19']
 
 LANGS = {'en': EN, 'hi': HI, 'gu': GU}

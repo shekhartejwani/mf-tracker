@@ -38,7 +38,10 @@ function pickVoice(lang) {
 }
 
 // ---- speaking: long text is said sentence by sentence (browsers cut off long speech) ----
-const chunks = t => (t.match(/[^.!?।]+[.!?।]*/g) || []).flatMap(s => s.length > 220 ? s.match(/[^,;:]+[,;:]*/g) : [s]).map(s => s.trim()).filter(Boolean);
+// Split only where a full stop, comma etc. is followed by a space, so numbers like 1.89 or ₹1,47,064 stay whole
+// and are read as one number ("one point eight nine lakh"), not "one … point eight nine".
+const cut = (t, re) => t.replace(re, '$1\u0001').split('\u0001');
+const chunks = t => cut(t, /([.!?।])\s+/g).flatMap(s => s.length > 220 ? cut(s, /([,;:])\s+/g) : [s]).map(s => s.trim()).filter(Boolean);
 let gen = 0, active = null;
 function talking(on, who) {
   active = on ? who : null;

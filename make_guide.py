@@ -44,6 +44,8 @@ async def take_shots(URL, OUT):
           localStorage.setItem('mft:portfolio', JSON.stringify([{id:'a1',t:'f',code:c.flexi,date:'2022-04-05',units:420.5,amount:25000,lots:[['2022-04-05',10000],['2023-04-05',15000]]},{id:'a2',t:'f',code:c.large,date:'2021-06-10',units:350,amount:20000},{id:'a3',t:'f',code:c.mid,date:'2023-01-10',units:900,amount:30000}])); }''', codes)
         await pg.reload(); await waitfor(pg,'() => window.MF && document.querySelector("#hIdx").children.length>0'); await pg.wait_for_timeout(2500)
         await shot(pg,'01_home')
+        try: await shot(pg,'34_hsec', sel='#hSec')
+        except Exception as e: print('hsec', e)
         await shot(pg,'02_movers', sel='#mvList')
         await shot(pg,'03_why', sel='#sumHome')
         # funds list
@@ -74,6 +76,8 @@ async def take_shots(URL, OUT):
         await pg.goto(URL+'#portfolio'); await pg.wait_for_timeout(2500); await shot(pg,'19_port_stats', sel='#pStats'); await shot(pg,'20_cas', sel='#casBox'); await shot(pg,'21_port_list', sel='#pList'); await shot(pg,'21b_padd', sel='#pAdd')
         # stocks world news commodities
         await pg.goto(URL+'#stocks'); await pg.wait_for_timeout(3500); await shot(pg,'22_stocks')
+        try: await shot(pg,'35_ssec', sel='#sSectors')
+        except Exception as e: print('ssec', e)
         await pg.goto(URL+'#global'); await pg.wait_for_timeout(3000); await shot(pg,'23_world')
         await pg.goto(URL+'#commodities'); await pg.wait_for_timeout(3000); await shot(pg,'24_comm')
         await pg.goto(URL+'#news'); await pg.wait_for_timeout(3500); await shot(pg,'25_news')
@@ -86,6 +90,8 @@ async def take_shots(URL, OUT):
         await pg.screenshot(path=OUT+'30_gl_market.png')
         # IPOs and bonds
         await pg.goto(URL+'#ipo'); await waitfor(pg,'() => document.querySelectorAll("#ipPipe *").length>3'); await pg.wait_for_timeout(1500); await shot(pg,'31_ipo')
+        try: await shot(pg,'37_ipsec', sel='#ipSectors')
+        except Exception as e: print('ipsec', e)
         await pg.click('#ipJump [data-m="us"]'); await pg.wait_for_timeout(800)
         r = await pg.query_selector('#ipgList .iprow') or await pg.query_selector('#ipgUp .iprow')
         if r: await r.click(); await pg.wait_for_timeout(800); await shot(pg,'32_ipo_det', sel='.ipgd')
@@ -242,6 +248,10 @@ def build_html(lang='en'):
       'p9': lambda: (card('10_plan_form', 420) + '<div class="col">' + st('p9') + card('11_plan_result', 480) + '</div>', 'point'),
       'p10': lambda: (card('12_mix', 420) + '<div class="col">' + st('p10') + card('13_mix_add', 470, 196) + '</div>', 'point'),
       'p11': lambda: (card('14_slot', 440) + '<div class="col">' + st('p11') + '</div>', 'point'),
+      'm78': lambda: (phone('09_compare', 360, 700) + '<div class="col">' + st('m78') + card('07_facts', 480, 260) + '</div>', 'point'),
+      'm1011': lambda: (card('12_mix', 420) + '<div class="col">' + st('m1011') + card('14_slot', 470, 300) + '</div>', 'point'),
+      'mcalc': lambda: (phone('15_calc_sip', 360, 700) + '<div class="col">' + st('mcalc') + card('16_dvr', 480, 260) + '</div>', 'thumb'),
+      'mtrack': lambda: ('<div class="col" style="flex:0 0 410px">' + card('19_port_stats', 410, 330) + card('20_cas', 410, 300) + '</div><div class="col">' + st('mtrack') + '</div>', 'point'),
       'pg1': lambda: ('<div class="col" style="flex:0 0 430px">' + card('28_gl_mine', 430, 380) + card('29_gl_fx', 430, 270) + '</div><div class="col">' + st('pg1') + '</div>', 'point'),
       'pg2': lambda: (phone('30_gl_market', 360, 700) + '<div class="col">' + st('pg2') + '</div>', 'thumb'),
       'p12': lambda: (phone('15_calc_sip', 360, 700) + '<div class="col">' + st('p12') + '</div>', 'thumb'),
@@ -252,6 +262,9 @@ def build_html(lang='en'):
       'p17': lambda: (card('20_cas', 430) + '<div class="col">' + st('p17') + '</div>', 'thumb'),
       'p18': lambda: ('<div class="col"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">' + ''.join(f'<div><div class="phone" style="padding:8px;border-radius:26px"><div class="scr" style="height:400px;border-radius:20px"><img src="{img(n)}"></div></div><p style="text-align:center;font-weight:800;font-size:25px;margin-top:10px">{t}</p></div>' for n, t in zip(['22_stocks', '23_world', '24_comm', '25_news'], T['p18']['labels'])) + '</div>' + st('p18') + '</div>', 'point'),
       'pip': lambda: (phone('31_ipo', 360, 700) + '<div class="col">' + st('pip') + '</div>', 'point'),
+      'pnw': lambda: (phone('25_news', 360, 700) + '<div class="col">' + st('pnw') + card('03_why', 470, 300) + '</div>', 'point'),
+      'psc': lambda: ('<div class="col" style="flex:0 0 440px">' + card('34_hsec', 440, 300) + card('35_ssec', 440, 330) + '</div><div class="col">' + st('psc') + card('37_ipsec', 480, 220) + '</div>', 'point'),
+      'pck': lambda: ('<div class="col">' + st('pck') + '</div>', 'thumb'),
       'pbd': lambda: (phone('33_bonds', 360, 700) + '<div class="col">' + st('pbd') + '</div>', 'thumb'),
       'p19': lambda: (phone('27_fundpage', 360, 700) + '<div class="col">' + st('p19') + '</div>', 'wave'),
     }
@@ -275,7 +288,7 @@ def build_html(lang='en'):
 
 
 def prepare_images():
-    crops = {'28_gl_mine': (0, 0, 780, 1300), '29_gl_fx': (0, 0, 780, 900), '32_ipo_det': (0, 0, 780, 900), '03_why': (0, 0, 780, 1110), '07_facts': (0, 0, 716, 1000), '13_mix_add': (0, 1092, 716, 1952), '21_port_list': (0, 0, 716, 900)}
+    crops = {'35_ssec': (0, 0, 780, 900), '37_ipsec': (0, 0, 780, 700), '28_gl_mine': (0, 0, 780, 1300), '29_gl_fx': (0, 0, 780, 900), '32_ipo_det': (0, 0, 780, 900), '03_why': (0, 0, 780, 1110), '07_facts': (0, 0, 716, 1000), '13_mix_add': (0, 1092, 716, 1952), '21_port_list': (0, 0, 716, 900)}
     for f in glob.glob(str(G / 'shots' / '*.png')):
         n = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGB')
         if n in crops: im = im.crop((0, crops[n][1], im.width, min(im.height, crops[n][3])))
