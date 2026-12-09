@@ -62,10 +62,12 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: IPOs around the world (JPX, HKEX, ASX)
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: node build-ipo-global.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # SEC EDGAR fair-access rules: automated requests must declare a contact email
+          SEC_CONTACT: middleclassmmoney@gmail.com
       - name: Prepare site
         run: |
           mkdir -p _site/data
