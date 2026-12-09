@@ -75,6 +75,7 @@ jobs:
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
+          python3 make_voice_text.py || true   # what Mitra says aloud, from guide_text.py
           cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png og.png _site/
           cp data/*.json _site/data/
           [ -d data/s ] && cp -r data/s _site/data/ || true
@@ -120,7 +121,7 @@ jobs:
           if [ ! -s _site/guide/guide.pdf ]; then
             for d in "" hi/ gu/; do
               mkdir -p "_site/guide/$d"
-              for f in guide.pdf $(seq -f "p%02g.jpg" 1 20); do curl -fsSL "${SITE_URL%/}/guide/$d$f" -o "_site/guide/$d$f" || rm -f "_site/guide/$d$f"; done
+              for f in guide.pdf $(seq -f "p%02g.jpg" 1 30); do curl -fsSL "${SITE_URL%/}/guide/$d$f" -o "_site/guide/$d$f" || rm -f "_site/guide/$d$f"; done
             done
             curl -fsSL "${SITE_URL%/}/guide/index.json" -o _site/guide/index.json || rm -f _site/guide/index.json
           fi
