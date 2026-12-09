@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Makes the illustrated user guide ("Financial planning made simple", with Mitra the guide) from the built site:
-# takes phone-size screenshots of the site served at BASE, lays out 20 branded pages, and writes
-#   OUT/guide.pdf, OUT/p01.jpg ... OUT/p20.jpg (page images for the in-site guide) and OUT/index.json.
+# takes phone-size screenshots of the site served at BASE, lays out the branded pages (guide_text.ORDER), and writes
+#   OUT/guide.pdf, OUT/p01.jpg ... OUT/pNN.jpg (page images for the in-site guide) and OUT/index.json.
 # Usage: python3 make_guide.py http://localhost:8000/ _site/guide     (needs: pip install playwright pillow)
 import asyncio, json, sys, pathlib, tempfile, glob, os
 from playwright.async_api import async_playwright
@@ -77,6 +77,19 @@ async def take_shots(URL, OUT):
         await pg.goto(URL+'#global'); await pg.wait_for_timeout(3000); await shot(pg,'23_world')
         await pg.goto(URL+'#commodities'); await pg.wait_for_timeout(3000); await shot(pg,'24_comm')
         await pg.goto(URL+'#news'); await pg.wait_for_timeout(3500); await shot(pg,'25_news')
+        # plan: global tab
+        await pg.goto(URL+'#plan'); await waitfor(pg,'() => !!document.querySelector("#pMix .slot")')
+        await pg.evaluate("document.getElementById('pGShare').value=15; document.getElementById('pGShare').dispatchEvent(new Event('input',{bubbles:true}))")
+        await pg.click('#pTabs [data-pt="gl"]'); await waitfor(pg,'() => !!document.querySelector(".gmine")'); await pg.wait_for_timeout(1500)
+        await shot(pg,'28_gl_mine', sel='.gmine'); await shot(pg,'29_gl_fx', sel='.gfx')
+        await pg.evaluate("document.querySelector('.gh2').scrollIntoView()"); await pg.evaluate('window.scrollBy(0,-60)'); await pg.wait_for_timeout(500)
+        await pg.screenshot(path=OUT+'30_gl_market.png')
+        # IPOs and bonds
+        await pg.goto(URL+'#ipo'); await waitfor(pg,'() => document.querySelectorAll("#ipPipe *").length>3'); await pg.wait_for_timeout(1500); await shot(pg,'31_ipo')
+        await pg.click('#ipJump [data-m="us"]'); await pg.wait_for_timeout(800)
+        r = await pg.query_selector('#ipgList .iprow') or await pg.query_selector('#ipgUp .iprow')
+        if r: await r.click(); await pg.wait_for_timeout(800); await shot(pg,'32_ipo_det', sel='.ipgd')
+        await pg.goto(URL+'#bonds'); await pg.wait_for_timeout(3500); await shot(pg,'33_bonds')
         # search
         await pg.goto(URL+'#home'); await pg.wait_for_timeout(2500); await pg.fill('#gq','parag'); await pg.wait_for_timeout(800); await shot(pg,'26_search',h=600)
         await pg.goto(URL+'#performance'); await waitfor(pg,'() => document.querySelectorAll("#tbody tr").length>5')
@@ -182,8 +195,8 @@ def card(name, w=None, h=None, top=0):
 def steps(items): return '<ol class="steps">' + ''.join(f'<li><span>{t}</span></li>' for t in items) + '</ol>'
 def guide(text, pose='point', size=190): return f'<div class="guide"><div class="bub"><span class="nm">{T["says"]}</span>{text}</div>{mitra(pose, size)}</div>'
 
-TOTAL = 20
-from guide_text import LANGS
+from guide_text import LANGS, ORDER
+TOTAL = len(ORDER) + 2
 T = LANGS['en']
 def page(n, k, body, pose='point', chip=None):
     c = T[k]; tip = c.get('tip')
@@ -219,23 +232,32 @@ def build_html(lang='en'):
         + '<div><h3 style="font-size:34px;margin-bottom:12px">Android <span class="tag">Chrome</span></h3>' + mock(list(zip(['🌐', '⋮', '⊕', '✓'], u(T['p3']['and'])))) + '</div>'
         + '<div><h3 style="font-size:34px;margin-bottom:12px">iPhone <span class="tag">Safari</span></h3>' + mock(list(zip(['🌐', '⇪', '⊕', '✓'], u(T['p3']['ios'])))) + '</div>'
         + f'</div><div class="tile" style="display:flex;gap:24px;align-items:center;max-width:600px">{big}<div style="font-size:25px;line-height:1.4">{T["p3"]["icon"]}</div></div></div>', 'wave', chip=T['start']))
-    # 4-19: screenshots + steps
-    P.append(page(4, 'p4', phone('01_home', 360, 700) + '<div class="col">' + st('p4') + '</div>'))
-    P.append(page(5, 'p5', phone('03_why', 360, 700) + '<div class="col">' + st('p5') + '</div>'))
-    P.append(page(6, 'p6', phone('04_funds', 360, 700) + '<div class="col">' + st('p6') + card('05_presets', 560) + '</div>'))
-    P.append(page(7, 'p7', phone('06_fund', 360, 700) + '<div class="col">' + st('p7') + card('07_facts', 480, 300) + '</div>'))
-    P.append(page(8, 'p8', phone('09_compare', 360, 700) + '<div class="col">' + st('p8') + card('08_cmpbar', 560) + '</div>'))
-    P.append(page(9, 'p9', card('10_plan_form', 420) + '<div class="col">' + st('p9') + card('11_plan_result', 480) + '</div>'))
-    P.append(page(10, 'p10', card('12_mix', 420) + '<div class="col">' + st('p10') + card('13_mix_add', 470, 196) + '</div>'))
-    P.append(page(11, 'p11', card('14_slot', 440) + '<div class="col">' + st('p11') + '</div>'))
-    P.append(page(12, 'p12', phone('15_calc_sip', 360, 700) + '<div class="col">' + st('p12') + '</div>', 'thumb'))
-    P.append(page(13, 'p13', '<div class="col" style="flex:0 0 520px">' + card('16_dvr', 520) + card('16b_dvr_chart', 520) + '</div><div class="col">' + st('p13') + '</div>'))
-    P.append(page(14, 'p14', card('17_tax_form', 420) + '<div class="col">' + st('p14') + card('17b_tax_res', 480) + '</div>'))
-    P.append(page(15, 'p15', phone('18_watch', 360, 700) + '<div class="col">' + st('p15') + '</div>', 'thumb'))
-    P.append(page(16, 'p16', '<div class="col" style="flex:0 0 400px">' + card('19_port_stats', 400) + card('21b_padd', 400) + '</div><div class="col">' + st('p16') + card('21_port_list', 470, 230) + '</div>'))
-    P.append(page(17, 'p17', card('20_cas', 430) + '<div class="col">' + st('p17') + '</div>', 'thumb'))
-    P.append(page(18, 'p18', '<div class="col"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">' + ''.join(f'<div><div class="phone" style="padding:8px;border-radius:26px"><div class="scr" style="height:400px;border-radius:20px"><img src="{img(n)}"></div></div><p style="text-align:center;font-weight:800;font-size:25px;margin-top:10px">{t}</p></div>' for n, t in zip(['22_stocks', '23_world', '24_comm', '25_news'], T['p18']['labels'])) + '</div>' + st('p18') + '</div>'))
-    P.append(page(19, 'p19', phone('27_fundpage', 360, 700) + '<div class="col">' + st('p19') + '</div>', 'wave'))
+    # content pages with screenshots + steps, in guide_text.ORDER
+    L = {
+      'p4': lambda: (phone('01_home', 360, 700) + '<div class="col">' + st('p4') + '</div>', 'point'),
+      'p5': lambda: (phone('03_why', 360, 700) + '<div class="col">' + st('p5') + '</div>', 'point'),
+      'p6': lambda: (phone('04_funds', 360, 700) + '<div class="col">' + st('p6') + card('05_presets', 560) + '</div>', 'point'),
+      'p7': lambda: (phone('06_fund', 360, 700) + '<div class="col">' + st('p7') + card('07_facts', 480, 300) + '</div>', 'point'),
+      'p8': lambda: (phone('09_compare', 360, 700) + '<div class="col">' + st('p8') + card('08_cmpbar', 560) + '</div>', 'point'),
+      'p9': lambda: (card('10_plan_form', 420) + '<div class="col">' + st('p9') + card('11_plan_result', 480) + '</div>', 'point'),
+      'p10': lambda: (card('12_mix', 420) + '<div class="col">' + st('p10') + card('13_mix_add', 470, 196) + '</div>', 'point'),
+      'p11': lambda: (card('14_slot', 440) + '<div class="col">' + st('p11') + '</div>', 'point'),
+      'pg1': lambda: ('<div class="col" style="flex:0 0 430px">' + card('28_gl_mine', 430, 380) + card('29_gl_fx', 430, 270) + '</div><div class="col">' + st('pg1') + '</div>', 'point'),
+      'pg2': lambda: (phone('30_gl_market', 360, 700) + '<div class="col">' + st('pg2') + '</div>', 'thumb'),
+      'p12': lambda: (phone('15_calc_sip', 360, 700) + '<div class="col">' + st('p12') + '</div>', 'thumb'),
+      'p13': lambda: ('<div class="col" style="flex:0 0 520px">' + card('16_dvr', 520) + card('16b_dvr_chart', 520) + '</div><div class="col">' + st('p13') + '</div>', 'point'),
+      'p14': lambda: (card('17_tax_form', 420) + '<div class="col">' + st('p14') + card('17b_tax_res', 480) + '</div>', 'point'),
+      'p15': lambda: (phone('18_watch', 360, 700) + '<div class="col">' + st('p15') + '</div>', 'thumb'),
+      'p16': lambda: ('<div class="col" style="flex:0 0 400px">' + card('19_port_stats', 400) + card('21b_padd', 400) + '</div><div class="col">' + st('p16') + card('21_port_list', 470, 230) + '</div>', 'point'),
+      'p17': lambda: (card('20_cas', 430) + '<div class="col">' + st('p17') + '</div>', 'thumb'),
+      'p18': lambda: ('<div class="col"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">' + ''.join(f'<div><div class="phone" style="padding:8px;border-radius:26px"><div class="scr" style="height:400px;border-radius:20px"><img src="{img(n)}"></div></div><p style="text-align:center;font-weight:800;font-size:25px;margin-top:10px">{t}</p></div>' for n, t in zip(['22_stocks', '23_world', '24_comm', '25_news'], T['p18']['labels'])) + '</div>' + st('p18') + '</div>', 'point'),
+      'pip': lambda: (phone('31_ipo', 360, 700) + '<div class="col">' + st('pip') + '</div>', 'point'),
+      'pbd': lambda: (phone('33_bonds', 360, 700) + '<div class="col">' + st('pbd') + '</div>', 'thumb'),
+      'p19': lambda: (phone('27_fundpage', 360, 700) + '<div class="col">' + st('p19') + '</div>', 'wave'),
+    }
+    for k in ORDER[2:]:
+        body, pose = L[k]()
+        P.append(page(len(P) + 1, k, body, pose))
     # 20 closing
     E = T['end']
     P.append(f"""<section class="pg" style="background:{NAVY};color:#fff">
@@ -253,7 +275,7 @@ def build_html(lang='en'):
 
 
 def prepare_images():
-    crops = {'03_why': (0, 0, 780, 1110), '07_facts': (0, 0, 716, 1000), '13_mix_add': (0, 1092, 716, 1952), '21_port_list': (0, 0, 716, 900)}
+    crops = {'28_gl_mine': (0, 0, 780, 1300), '29_gl_fx': (0, 0, 780, 900), '32_ipo_det': (0, 0, 780, 900), '03_why': (0, 0, 780, 1110), '07_facts': (0, 0, 716, 1000), '13_mix_add': (0, 1092, 716, 1952), '21_port_list': (0, 0, 716, 900)}
     for f in glob.glob(str(G / 'shots' / '*.png')):
         n = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGB')
         if n in crops: im = im.crop((0, crops[n][1], im.width, min(im.height, crops[n][3])))

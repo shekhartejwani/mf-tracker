@@ -72,18 +72,46 @@
 .ipglinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .ipglinks a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);text-decoration:none;font-size:13.5px;color:inherit}
 .ipglinks a:hover{border-color:var(--accent)}
-/* Plan: global part */
-.gplan{margin-top:24px}
+/* Plan: India / Global tabs */
+.ptabs{display:flex;gap:8px;margin:18px 0 6px;border-bottom:1px solid var(--line)}
+.ptabs button{flex:1;font:inherit;font-size:16px;font-weight:700;padding:10px 12px;border:1px solid var(--line);border-bottom:none;border-radius:12px 12px 0 0;background:var(--soft);color:inherit;cursor:pointer;display:grid;gap:2px;text-align:left}
+.ptabs button small{font-size:12.5px;font-weight:500;color:var(--mute)}
+.ptabs button.on{background:var(--bg);border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.gplan{margin-top:10px}
 .gplan .gsplit{margin:6px 0 12px}
-.gplan .gptab td small{white-space:normal}
+.ginfo{background:var(--soft);border-radius:10px;padding:10px 12px}
 .gcheck{margin:6px 0 12px;padding-left:18px}.gcheck li{margin:6px 0;line-height:1.5}
 .gfx{background:var(--soft);border-radius:12px;padding:14px 16px;margin:12px 0}
 .gfx h3{margin-top:0}
 .gfxin{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
-.gfxin label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 160px}
-.gfxin input,.gfxin select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink,inherit)}
+.gfxin label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 160px;max-width:260px}
+.gfxin input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
 .gchain{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 8px}
 .gchain div{display:grid}.gchain b{font-size:20px}.gchain i{font-style:normal;color:var(--mute);font-size:20px}
-.gfxnote{font-size:13px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
-#pGOpts{display:grid;gap:10px;margin-top:10px}#pGOpts[hidden]{display:none}
+.gfxnote{font-size:12.5px;line-height:1.5;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:8px 0 0}
+.gh2{font-size:20px;margin:22px 0 8px}
+.gmk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:8px}
+.gmk::-webkit-scrollbar{display:none}
+.gmk button{flex:none;white-space:nowrap;font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+.gmk button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.gmk button em{font-style:normal;font-size:11px;background:color-mix(in srgb,currentColor 18%,transparent);border-radius:99px;padding:1px 6px;margin-left:2px}
+.gty{margin:4px 0 10px}
+.gper{display:inline-flex;vertical-align:middle;margin-left:8px;font-size:13px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:12px}
+.gcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:4px;align-content:start;background:var(--bg)}
+.gcard .tags{display:flex;flex-wrap:wrap;gap:4px}.gcard .tags em{font-style:normal;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:99px;padding:2px 8px}
+.gcard small{color:var(--mute)}.gcard .g3{font-size:13px}.gwhy{font-size:13px;margin:4px 0;line-height:1.45}
+.gadd{font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--accent);background:var(--bg);color:var(--accent);cursor:pointer;justify-self:start;white-space:nowrap}
+.gadd.on{background:var(--accent);color:#fff}
+.gtab td small{white-space:normal}
+.gmine{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.gmine .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.gmine .mname{flex:1 1 200px;display:grid}.gmine .mname small{color:var(--mute);font-size:12px}
+.gamt{font-size:13.5px;display:grid;text-align:right}.gamt small{color:var(--mute);font-size:11.5px}
+.gpct{width:56px;font:inherit;text-align:right;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
+.gproj{margin:12px 0 6px}
+.grules{margin:14px 0}.grules summary{cursor:pointer;font-weight:600}
 .rgrid small.meta{display:block;font-size:12px}
+.gplan .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px}
+.gplan .rgrid>div{display:grid;gap:2px}
+.gplan .rgrid b{font-size:22px}

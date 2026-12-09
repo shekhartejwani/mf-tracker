@@ -85,7 +85,9 @@ const ETFS = [['VOO', 'Vanguard S&P 500 ETF', 'United States', 'Americas'], ['QQ
   .map(([s, n, c, r]) => [s, n, c, r, 'USD', 'etf']);
 
 // Bond ETFs used by the planner's global part (not listed on the World tab).
-const BETFS = [['BND', 'Vanguard Total Bond Market', 'United States', 'Bonds'], ['BIL', 'SPDR Bloomberg 1-3 Month T-Bill', 'United States', 'Bonds']]
+const BETFS = [['BND', 'Vanguard Total Bond Market', 'United States', 'Bonds'], ['BIL', 'SPDR Bloomberg 1-3 Month T-Bill', 'United States', 'Bonds'],
+  ['TLT', 'iShares 20+ Year Treasury Bond', 'United States', 'Bonds'], ['LQD', 'iShares iBoxx $ Investment Grade Corporate Bond', 'United States', 'Bonds'],
+  ['BNDX', 'Vanguard Total International Bond (USD hedged)', 'World', 'Bonds'], ['EMB', 'iShares J.P. Morgan USD Emerging Markets Bond', 'Emerging markets', 'Bonds']]
   .map(([s, n, c, r]) => [s, n, c, r, 'USD', 'betf']);
 
 const ALL = [...IDX, ...STOCKS, ...COMMODITIES, ...CETFS, ...ETFS, ...BETFS];
@@ -114,7 +116,7 @@ async function main() {
   }
   // Total return (price plus dividends / interest) for the ETFs the planner uses, in dollars and in rupees:
   // 1, 3, 5 and 10 years, a year. Close prices alone leave out the income, which is most of a bond fund's return.
-  const TR = ['VT', 'VOO', 'QQQ', 'VTI', 'VXUS', 'VWO', 'BND', 'BIL', 'VGK', 'EWU', 'EWJ', 'EWH', 'MCHI', 'EWT', 'EWY', 'EWA', 'EWS', 'EWC', 'EWZ'];
+  const TR = ['VT', 'VOO', 'QQQ', 'VTI', 'VXUS', 'VWO', 'BND', 'BIL', 'TLT', 'LQD', 'BNDX', 'EMB', 'EWG', 'EWQ', 'FXI', 'VGK', 'EWU', 'EWJ', 'EWH', 'MCHI', 'EWT', 'EWY', 'EWA', 'EWS', 'EWC', 'EWZ'];
   for (const sym of TR) {
     const m = markets.find(x => x.sym === sym); if (!m) continue;
     try {

@@ -2,7 +2,7 @@
 # The words come from guide_text.py, so the spoken and printed guides always match.
 # Run after changing guide_text.py:  python3 make_voice_text.py
 import json, re
-from guide_text import LANGS
+from guide_text import LANGS, ORDER
 
 def clean(s):
     s = s.replace('{URL}', 'India MF Tracker').replace('<br>', ' ').replace('&amp;', '&')
@@ -25,7 +25,7 @@ def page(T, k):
     return ' '.join(p for p in parts if p)
 
 SCREENS = {  # app screen -> guide pages that explain it
-    'home': ['p4'], 'news': ['p5'], 'performance': ['p6', 'p7', 'p8'], 'plan': ['p9', 'p10', 'p11'],
+    'home': ['p4'], 'news': ['p5'], 'performance': ['p6', 'p7', 'p8'], 'plan': ['p9', 'p10', 'p11', 'pg1', 'pg2'], 'ipo': ['pip'], 'bonds': ['pbd'],
     'baskets': ['p11'], 'calc': ['p12', 'p13', 'p14'], 'watch': ['p15'], 'portfolio': ['p16', 'p17'],
     'stocks': ['p18'], 'global': ['p18'], 'commodities': ['p18'],
 }
@@ -34,7 +34,7 @@ out = {}
 for lang, T in LANGS.items():
     E = T['end']
     pages = [' '.join([end(T['hi_t'].capitalize() if T['hi_t'].isupper() else T['hi_t']), end(T['hi_b']), end(T['cover_p'])])]
-    pages += [page(T, f'p{i}') for i in range(2, 20)]
+    pages += [page(T, k) for k in ORDER]
     pages.append(' '.join([end(E['h1a']), end(E['h1b']), end(E['install'])] + [end(b) for b in E['bullets']]))
     out[lang] = {'pages': pages, 'screens': {v: ' '.join(page(T, k) for k in ks) for v, ks in SCREENS.items()}}
 

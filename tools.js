@@ -136,9 +136,9 @@ const chosen = k => { const s = slotStats[k]; return s?.opts?.find(o => o.f.code
 
 // plan.custom is null while the visitor uses the suggested mix; once they change anything it holds
 // { slotKey: weight% } and stays as they set it until they press "Back to suggested".
-const plan = { risk: 3, custom: null, pick: {}, g: { on: false, share: null, route: 'lrs' } };
+const plan = { risk: 3, custom: null, pick: {}, tab: 'in', g: { share: 0, picks: null, mk: 'us', type: null, per: '5Y', fxAmt: null } };
 function readPlan() {
-  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0), custom: plan.custom, pick: plan.pick, g: plan.g };
+  return { sip: Math.max(0, +$('pSip').value || 0), lump: Math.max(0, +$('pLump').value || 0), years: +$('pYears').value, risk: plan.risk, goal: Math.max(0, +$('pGoal').value || 0), custom: plan.custom, pick: plan.pick, g: plan.g, tab: plan.tab };
 }
 const mixOf = p => p.custom ? Object.entries(p.custom).filter(([k, w]) => SLOTS[k] && w > 0).sort((a, b) => b[1] - a[1]) : allocate(p.risk, p.years);
 // Whole percentages that add up to exactly 100 (largest remainders get the leftover points).
@@ -204,136 +204,219 @@ function sipFor(target, lump, rate, years) {
 }
 
 // ======================= global part of the plan =======================
-// A share of the SIP / lump sum can go abroad, either through Indian international funds (no LRS) or directly
-// through the RBI's Liberalised Remittance Scheme (LRS), as overseas portfolio investment in foreign ETFs.
-const GBLOCKS = {
-  vt:   { name: 'Whole world shares', sym: 'VT', what: 'About 9,000 companies in developed and emerging markets', ucits: 'VWRA (Vanguard FTSE All-World)', kind: 'eq' },
-  voo:  { name: 'US large companies (S&P 500)', sym: 'VOO', what: 'The 500 largest US companies', ucits: 'CSPX (iShares Core S&P 500)', kind: 'eq' },
-  qqq:  { name: 'US technology-heavy (Nasdaq 100)', sym: 'QQQ', what: '100 largest non-financial Nasdaq companies', ucits: 'CNDX (iShares Nasdaq 100)', kind: 'eq' },
-  vxus: { name: 'Shares outside the US', sym: 'VXUS', what: 'Europe, Japan, Asia and emerging markets', ucits: 'VEVE + EIMI (developed + emerging)', kind: 'eq' },
-  vwo:  { name: 'Emerging markets', sym: 'VWO', what: 'China, Taiwan, Brazil and others (India too)', ucits: 'EIMI (iShares Core MSCI EM IMI)', kind: 'eq' },
-  bnd:  { name: 'US bonds', sym: 'BND', what: 'US government and company bonds', ucits: 'AGGU (iShares Global Aggregate Bond, USD hedged)', kind: 'debt' },
-  bil:  { name: 'US Treasury bills', sym: 'BIL', what: '1–3 month US government bills; close to cash in dollars', ucits: 'IB01 (iShares $ Treasury 0-1yr)', kind: 'debt' },
+// A share of the SIP / lump sum can go abroad. Visitors pick, market by market, from stocks, ETFs and bonds listed
+// abroad (bought through an overseas account under the RBI's Liberalised Remittance Scheme, LRS) and from Indian
+// mutual funds that invest in that market (bought in rupees, no LRS). Data: data/global.json (daily) and funds.json.
+const GMARKETS = [
+  { k: 'us', name: 'USA', cur: 'USD', countries: ['United States'], etfs: ['VOO', 'VTI', 'QQQ'], bonds: ['BND', 'BIL', 'TLT', 'LQD'], fund: /nasdaq|s&p ?500|\bus\b|u\.s\.|usa\b|american|nyse|fang|dow jones/i },
+  { k: 'world', name: 'Whole world', cur: 'USD', countries: [], etfs: ['VT', 'VXUS', 'VWO'], bonds: ['BNDX', 'EMB'], fund: /global|world|international|overseas|emerging|asean|asia/i },
+  { k: 'eu', name: 'Europe', cur: 'EUR', countries: ['Germany', 'France', 'Netherlands'], etfs: ['VGK', 'EWG', 'EWQ'], bonds: [], fund: /europe|euro\b|eurozone|german|france/i },
+  { k: 'uk', name: 'UK', cur: 'GBP', countries: ['United Kingdom'], etfs: ['EWU'], bonds: [], fund: null },
+  { k: 'jp', name: 'Japan', cur: 'JPY', countries: ['Japan'], etfs: ['EWJ'], bonds: [], fund: /japan/i },
+  { k: 'cn', name: 'China & HK', cur: 'HKD', countries: ['China', 'Hong Kong'], etfs: ['MCHI', 'FXI', 'EWH'], bonds: [], fund: /china|hang seng|hong kong/i },
+  { k: 'tw', name: 'Taiwan', cur: 'TWD', countries: ['Taiwan'], etfs: ['EWT'], bonds: [], fund: /taiwan/i },
+  { k: 'kr', name: 'South Korea', cur: 'KRW', countries: ['South Korea'], etfs: ['EWY'], bonds: [], fund: /korea/i },
+  { k: 'au', name: 'Australia', cur: 'AUD', countries: ['Australia'], etfs: ['EWA'], bonds: [], fund: null },
+  { k: 'ca', name: 'Canada', cur: 'CAD', countries: ['Canada'], etfs: ['EWC'], bonds: [], fund: null },
+  { k: 'sg', name: 'Singapore', cur: 'SGD', countries: ['Singapore'], etfs: ['EWS'], bonds: [], fund: null },
+  { k: 'ch', name: 'Switzerland', cur: 'CHF', countries: ['Switzerland'], etfs: [], bonds: [], fund: null },
+  { k: 'br', name: 'Brazil', cur: 'BRL', countries: ['Brazil'], etfs: ['EWZ'], bonds: [], fund: /brazil|latin/i },
+  { k: 'id', name: 'Indonesia', cur: 'IDR', countries: ['Indonesia'], etfs: [], bonds: [], fund: null },
+];
+const GTYPES = [['stock', 'Stocks'], ['etf', 'ETFs'], ['bond', 'Bonds'], ['fund', 'Indian funds']];
+const BROAD = new Set(['VTI', 'VT', 'VOO', 'VGK', 'EWJ', 'EWU', 'MCHI', 'EWT', 'EWY', 'EWA', 'EWC', 'EWS', 'EWZ']);
+const BOND_NOTE = {
+  BIL: ['Lowest price swings', 'US government bills maturing in 1–3 months. Behaves like cash in dollars and earns close to the US short-term interest rate.'],
+  BND: ['Whole US bond market', 'Thousands of US government and company bonds in one fund. Moderate price swings when interest rates move.'],
+  TLT: ['Long-term US government bonds', 'No default risk, but prices swing a lot (like shares) when interest rates change. Suits only long holding periods.'],
+  LQD: ['US company bonds (investment grade)', 'Bonds of large, highly rated US companies. A little more interest than government bonds, and a little more risk.'],
+  BNDX: ['Bonds outside the US', 'Government and company bonds from other developed countries, with currency risk hedged back to the dollar.'],
+  EMB: ['Emerging-market government bonds', 'Dollar bonds issued by emerging-market governments. Higher interest, with higher risk of losses.'],
 };
-const GMIX = { 1: { bil: 50, bnd: 30, vt: 20 }, 2: { bil: 25, bnd: 30, vt: 45 }, 3: { vt: 45, voo: 25, bnd: 20, bil: 10 }, 4: { voo: 45, vxus: 25, qqq: 15, bnd: 15 }, 5: { voo: 40, qqq: 25, vxus: 20, vwo: 15 } };
-const G_SHARE = { 1: 5, 2: 10, 3: 15, 4: 20, 5: 25 }; // starting share abroad when the visitor turns it on
+// Starting global picks for each risk level (used until the visitor changes them).
+const GSUGGEST = { 1: { BIL: 50, BND: 30, VT: 20 }, 2: { BIL: 25, BND: 30, VT: 45 }, 3: { VT: 45, VOO: 25, BND: 20, BIL: 10 }, 4: { VOO: 45, VXUS: 25, QQQ: 15, BND: 15 }, 5: { VOO: 40, QQQ: 25, VXUS: 20, VWO: 15 } };
+const gSuggestFor = (risk, years) => GSUGGEST[years <= 3 ? Math.min(risk, 1) : years <= 5 ? Math.min(risk, 2) : risk];
+const G_SHARE = { 1: 5, 2: 10, 3: 15, 4: 20, 5: 25 };
 const LRS = { usd: 250000, tcsFree: 1000000, tcs: 0.2 };
+const ITEM_CAP = 15; // projections never assume more than this % a year for any single choice
 let GD = null, gdLoading = null;
 function loadGlobal() {
   if (GD || gdLoading) return gdLoading;
   gdLoading = fetch((M?.BASE ?? window.MF_BASE ?? '') + 'data/global.json').then(r => r.ok ? r.json() : null).catch(() => null)
-    .then(d => { GD = d || { markets: [], fx: {} }; if (!$('vPlan').hidden) renderPlan(); });
+    .then(d => { GD = d || { markets: [], fx: {}, periods: [] }; if (!$('vPlan').hidden) renderPlan(); });
   return gdLoading;
 }
 const gMkt = sym => GD?.markets?.find(m => m.sym === sym);
-const gRet = (sym, per) => { // a year, in rupees; total return (with dividends / interest) where the data has it
-  const m = gMkt(sym); if (!m) return null;
-  const t = m.tr?.per?.indexOf(per) ?? -1; if (t >= 0 && m.tr.inr[t] != null) return m.tr.inr[t];
-  const i = GD?.periods?.indexOf(per) ?? -1; return i >= 0 ? m.retInr?.[i] ?? null : null;
-};
-const gMixFor = (risk, years) => GMIX[years <= 3 ? Math.min(risk, 1) : years <= 5 ? Math.min(risk, 2) : risk];
-function globalPart(p) {
-  const g = plan.g || {}; if (!g.on) return { on: false, share: 0 };
-  const share = (g.share ?? G_SHARE[p.risk]) / 100, route = g.route || 'lrs';
-  if (route === 'mf') { const s = slotStats.intl; return { on: true, share, route, exp: (s?.exp ?? 10) / 100, basis: s?.basis }; }
-  const mix = gMixFor(p.risk, p.years);
-  let tot = 0, wsum = 0;
-  for (const [k, w] of Object.entries(mix)) { // the lower of the 5- and 10-year figures, to stay on the careful side
-    const a = [gRet(GBLOCKS[k].sym, '5Y'), gRet(GBLOCKS[k].sym, '10Y')].filter(v => v != null); if (a.length) { tot += w * Math.min(...a); wsum += w; } }
-  return { on: true, share, route, mix, exp: wsum ? tot / wsum / 100 : 0.08, known: wsum > 0 };
+const PI = per => GD?.periods?.indexOf(per) ?? -1;
+function fxAnn(years) { const s = GD?.fx?.USD; if (!s?.length) return 0; const [d, v] = s[s.length - 1]; const o = s.find(q => q[0] >= d - years * 365.25); return o ? (Math.pow(v / o[1], 1 / years) - 1) * 100 : 0; }
+const YRS = { '1Y': 1, '3Y': 3, '5Y': 5, '10Y': 10 };
+// Returns a year for one period in three currencies: the listing currency, US dollars and rupees.
+function gRets(m, per) {
+  const t = m.tr?.per?.indexOf(per) ?? -1, i = PI(per);
+  const inr = t >= 0 && m.tr.inr[t] != null ? m.tr.inr[t] : m.retInr?.[i] ?? null;
+  const usd = t >= 0 && m.tr.usd[t] != null ? m.tr.usd[t] : inr == null ? null : ((1 + inr / 100) / (1 + fxAnn(YRS[per]) / 100) - 1) * 100;
+  const loc = m.cur === 'USD' ? usd : m.ret?.[i] ?? null;
+  return { loc, usd, inr };
 }
-function usdInr() { const s = GD?.fx?.USD; return s?.length ? s[s.length - 1][1] : null; }
-function rupeeTrend(years) { const s = GD?.fx?.USD; if (!s?.length) return null; const [d, v] = s[s.length - 1]; const old = s.find(q => q[0] >= d - years * 365.25); return old ? (Math.pow(v / old[1], 1 / years) - 1) * 100 : null; }
-// ---- currency chain for the global part: rupees -> US dollars -> the currency of the chosen market ----
-const GCUR = [['USD', 'USA', '$', 'VOO'], ['EUR', 'Europe (euro)', '€', 'VGK'], ['GBP', 'United Kingdom', '£', 'EWU'], ['JPY', 'Japan', '¥', 'EWJ'], ['HKD', 'Hong Kong', 'HK$', 'EWH'],
-  ['CNY', 'China', 'CN¥', 'MCHI'], ['TWD', 'Taiwan', 'NT$', 'EWT'], ['KRW', 'South Korea', '₩', 'EWY'], ['AUD', 'Australia', 'A$', 'EWA'], ['SGD', 'Singapore', 'S$', 'EWS'],
-  ['CAD', 'Canada', 'C$', 'EWC'], ['CHF', 'Switzerland', 'CHF ', null], ['BRL', 'Brazil', 'R$', 'EWZ'], ['IDR', 'Indonesia', 'Rp ', null]];
-const CURNAME = {"USD": "US dollar", "EUR": "euro", "GBP": "British pound", "JPY": "Japanese yen", "HKD": "Hong Kong dollar", "CNY": "Chinese yuan", "TWD": "Taiwan dollar", "KRW": "Korean won", "AUD": "Australian dollar", "SGD": "Singapore dollar", "CAD": "Canadian dollar", "CHF": "Swiss franc", "BRL": "Brazilian real", "IDR": "Indonesian rupiah"};
+const gRet = (sym, per) => { const m = gMkt(sym); return m ? gRets(m, per).inr : null; };
+// Fund helpers (Indian funds investing in a market)
+const fundsFor = mk => !mk.fund || !M ? [] : M.funds.filter(f => f.plan === 'Direct' && f.opt === 'Growth' && f.type === 'Open Ended'
+  && (f.sub === 'Overseas FoF' || f.sub === 'ETFs investing overseas' || ((f.sub === 'Domestic FoF' || f.sub === 'Equity Index') && mk.k !== 'world'))
+  && mk.fund.test(f.name) && !/gold|silver|mining|commodit|india\b/i.test(f.name) && !/\bex[-\s]*(japan|us\b|usa|china)/i.test(f.name)
+  && (mk.k !== 'world' || !GMARKETS.some(o => o.k !== 'world' && o.fund && o.fund.test(f.name))));
+const fRet = (f, per) => { const i = M.P.indexOf(per); return i >= 0 ? f.ret[i] ?? null : null; };
+// One item of a pick list, whatever its kind.
+function gItem(key) {
+  if (key.startsWith('mf:')) { const f = M?.byCode.get(+key.slice(3)); if (!f) return null; const r5 = fRet(f, '5Y'), r3 = fRet(f, '3Y');
+    return { key, kind: 'fund', name: M.shortName(f.name), sub: 'Indian fund · buy in rupees, no LRS', cur: 'INR', lrs: false, assumed: Math.min(r5 ?? r3 ?? 8, ITEM_CAP), f }; }
+  const m = gMkt(key); if (!m) return null;
+  const a = [gRets(m, '5Y').inr, gRets(m, '10Y').inr].filter(v => v != null);
+  return { key, kind: m.kind === 'betf' ? 'bond' : m.kind, name: m.name, sub: m.sym, cur: m.cur, lrs: true, assumed: a.length ? Math.min(...a, ITEM_CAP) : 6, m };
+}
+function gPicks(p) { // { key: weight% } adding to 100
+  const g = plan.g; let picks = g.picks && Object.keys(g.picks).length ? g.picks : gSuggestFor(p.risk, p.years);
+  picks = Object.fromEntries(Object.entries(picks).filter(([k, w]) => w > 0 && (!GD || gItem(k))));
+  return Object.keys(picks).length ? to100(picks) : {};
+}
+function globalPart(p) {
+  const share = (plan.g.share ?? 0) / 100; if (!share) return { on: false, share: 0 };
+  if (!GD) { loadGlobal(); return { on: true, share, exp: 0.08, picks: {} }; }
+  const picks = gPicks(p); let exp = 0;
+  for (const [k, w] of Object.entries(picks)) exp += w / 100 * (gItem(k)?.assumed ?? 6);
+  return { on: true, share, picks, exp: exp / 100 };
+}
+// ---- picks shown as suggestions (1, 2, 3, 4) with the reason for each ----
+function rankBy(list, val) { const v = list.map(val).filter(x => x != null).sort((a, b) => a - b); return x => { const y = val(x); if (y == null || v.length < 2) return 0.5; return v.findIndex(z => z >= y) / (v.length - 1); }; }
+function gSuggest(mk, type, risk) {
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  if (type === 'bond') {
+    const order = risk <= 2 ? ['BIL', 'BND', 'BNDX', 'LQD', 'EMB', 'TLT'] : risk === 3 ? ['BND', 'BIL', 'BNDX', 'LQD', 'EMB', 'TLT'] : ['BND', 'LQD', 'EMB', 'BIL', 'BNDX', 'TLT'];
+    return order.filter(s => mk.bonds.includes(s) && gMkt(s)).map((s, i) => ({ key: s, tags: [i === 0 ? 'Suits your risk level' : BOND_NOTE[s][0]], why: BOND_NOTE[s][1] + ` 5-year return in rupees: ${pc(gRet(s, '5Y'))} a year.` }));
+  }
+  if (type === 'fund') {
+    const pool = fundsFor(mk).filter(f => fRet(f, '3Y') != null || fRet(f, '5Y') != null), per = pool.filter(f => fRet(f, '5Y') != null).length >= 3 ? '5Y' : '3Y';
+    if (!pool.length) return [];
+    const rR = rankBy(pool, f => fRet(f, per)), rC = rankBy(pool, f => f.ter == null ? null : -f.ter), rA = rankBy(pool, f => f.aum ?? null);
+    const sc = f => 0.6 * rR(f) + 0.25 * rC(f) + 0.15 * rA(f), by = fn => pool.slice().sort(fn)[0], out = [];
+    const add = (f, tag, why) => { if (!f) return; const o = out.find(x => x.key === 'mf:' + f.code); if (o) { o.tags.push(tag); return; } out.push({ key: 'mf:' + f.code, tags: [tag], why }); };
+    const t = by((a, b) => sc(b) - sc(a)); add(t, 'Top scored', `Best balance of past return (60%), low cost (25%) and size (15%) among ${pool.length} funds. ${per} return ${pc(fRet(t, per))} a year${t.ter != null ? ', cost ' + t.ter.toFixed(2) + '%' : ''}.`);
+    const h = by((a, b) => (fRet(b, per) ?? -99) - (fRet(a, per) ?? -99)); add(h, 'Highest return', `Highest ${per} return: ${pc(fRet(h, per))} a year.`);
+    const c = pool.filter(f => f.ter != null).sort((a, b) => a.ter - b.ter)[0]; add(c, 'Lowest cost', c ? `Lowest yearly cost: ${c.ter.toFixed(2)}%. Cost is taken every year, whatever the return.` : '');
+    const l = by((a, b) => (b.aum ?? 0) - (a.aum ?? 0)); add(l, 'Largest', l?.aum ? `Largest fund: ₹${Math.round(l.aum).toLocaleString('en-IN')} Cr invested.` : '');
+    return out.slice(0, 4);
+  }
+  const pool = (type === 'etf' ? mk.etfs.map(gMkt).filter(Boolean) : GD.markets.filter(m => m.kind === 'stock' && mk.countries.includes(m.country))).filter(m => gRets(m, '1Y').inr != null);
+  if (!pool.length) return [];
+  const r = per => m => gRets(m, per).inr, r5 = rankBy(pool, r('5Y')), r3 = rankBy(pool, r('3Y')), r1 = rankBy(pool, r('1Y'));
+  const sc = m => 0.5 * r5(m) + 0.3 * r3(m) + 0.2 * r1(m), out = [];
+  const add = (m, tag, why) => { if (!m) return; const o = out.find(x => x.key === m.sym); if (o) { o.tags.push(tag); o.why += ' ' + why; return; } out.push({ key: m.sym, tags: [tag], why }); };
+  const top = pool.slice().sort((a, b) => sc(b) - sc(a));
+  add(top[0], 'Top scored', `Ranks first when 5-, 3- and 1-year returns in rupees are weighed together (50/30/20): ${pc(r('5Y')(top[0]))}, ${pc(r('3Y')(top[0]))} and ${pc(r('1Y')(top[0]))}.`);
+  const h = pool.slice().sort((a, b) => (r('5Y')(b) ?? -99) - (r('5Y')(a) ?? -99))[0]; add(h, 'Highest 5-yr return', `Best 5-year return in rupees among ${pool.length}: ${pc(r('5Y')(h))} a year.`);
+  const cons = pool.filter(m => ['1Y', '3Y', '5Y'].every(p => (r(p)(m) ?? -1) > 0)).sort((a, b) => { const s = m => Math.max(r('1Y')(m), r('3Y')(m), r('5Y')(m)) - Math.min(r('1Y')(m), r('3Y')(m), r('5Y')(m)); return s(a) - s(b); })[0];
+  add(cons, 'Most consistent', 'Positive over 1, 3 and 5 years, with the smallest gap between those returns.');
+  if (type === 'etf') { const b = pool.find(m => BROAD.has(m.sym)); add(b, 'Broadest', 'Covers the widest spread of companies in this market, so one company matters less.'); }
+  for (const m of top) { if (out.length >= 4) break; if (!out.some(x => x.key === m.sym)) add(m, 'Also strong', `Next best overall score: 5 years ${pc(r('5Y')(m))} a year.`); }
+  return out.slice(0, 4);
+}
+// ---- currency chain: rupees -> US dollars -> the currency of the chosen market ----
+const CURINFO = { USD: ['$', 'US dollar'], EUR: ['€', 'euro'], GBP: ['£', 'British pound'], JPY: ['¥', 'Japanese yen'], HKD: ['HK$', 'Hong Kong dollar'], CNY: ['CN¥', 'Chinese yuan'],
+  TWD: ['NT$', 'Taiwan dollar'], KRW: ['₩', 'Korean won'], AUD: ['A$', 'Australian dollar'], SGD: ['S$', 'Singapore dollar'], CAD: ['C$', 'Canadian dollar'], CHF: ['CHF ', 'Swiss franc'],
+  BRL: ['R$', 'Brazilian real'], IDR: ['Rp ', 'Indonesian rupiah'], INR: ['₹', 'Indian rupee'] };
 const LIVEFX = { r: null, at: 0, busy: false };
 async function pullLiveFx() { // reference (mid-market) rates, the same feed as the home page's rupee rates
   if (LIVEFX.busy || Date.now() - LIVEFX.at < 60000) return; LIVEFX.busy = true;
-  try { const r = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=INR', { cache: 'no-store' }); if (r.ok) { const rates = (await r.json()).data?.rates || {}; const fx = {}; for (const [c] of GCUR) if (+rates[c] > 0) fx[c] = 1 / +rates[c]; if (fx.USD) { LIVEFX.r = fx; LIVEFX.at = Date.now(); } } } catch {}
-  LIVEFX.busy = false; if (!$('vPlan').hidden && plan.g.on) renderGFx();
+  try { const r = await fetch('https://api.coinbase.com/v2/exchange-rates?currency=INR', { cache: 'no-store' }); if (r.ok) { const rates = (await r.json()).data?.rates || {}; const fx = {}; for (const c of Object.keys(CURINFO)) if (+rates[c] > 0) fx[c] = 1 / +rates[c]; if (fx.USD) { LIVEFX.r = fx; LIVEFX.at = Date.now(); } } } catch {}
+  LIVEFX.busy = false; if (!$('vPlan').hidden && plan.tab === 'gl') renderPlan();
 }
-const inrPer = c => LIVEFX.r?.[c] ?? (GD?.fx?.[c]?.length ? GD.fx[c][GD.fx[c].length - 1][1] : null);
-function fxChange(c, years = 1) { // % change in rupees per unit of c over the period (positive = rupee weaker)
-  const s = GD?.fx?.[c]; if (!s?.length) return null; const [d, v] = s[s.length - 1]; const old = s.find(q => q[0] >= d - years * 365.25); return old ? (v / old[1] - 1) * 100 : null;
-}
-const fmtCur = (v, sym, c) => v == null ? '–' : sym + v.toLocaleString('en-IN', { maximumFractionDigits: v >= 1000 || ['JPY', 'KRW', 'IDR'].includes(c) ? 0 : 2, minimumFractionDigits: v >= 1000 || ['JPY', 'KRW', 'IDR'].includes(c) ? 0 : 2 });
-function renderGFx() {
-  const box = $('pGFx'); if (!box) return;
-  const g = plan.g, c = g.fxCur || 'USD', row = GCUR.find(x => x[0] === c) || GCUR[0], [, , sym, etf] = row;
-  const amt = Math.max(0, +($('pGFxAmt')?.value ?? g.fxAmt ?? 0));
-  const usd = inrPer('USD'), loc = inrPer(c);
-  if (!usd || !loc) { box.querySelector('.gfxout').innerHTML = '<p class="meta">Exchange rates are loading…</p>'; return; }
-  const inUsd = amt / usd, inLoc = amt / loc, locPerUsd = usd / loc;
-  const ch = (k, y) => { const v = fxChange(k, y); return v == null ? null : v; };
-  const ru = ch('USD', 1), rl = c === 'USD' ? ru : ch(c, 1);
-  const pcs = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
-  // ru / rl = change in rupees per unit: positive means the rupee got weaker
+const inrPer = c => c === 'INR' ? 1 : LIVEFX.r?.[c] ?? (GD?.fx?.[c]?.length ? GD.fx[c][GD.fx[c].length - 1][1] : null);
+function fxChange(c, years = 1) { const s = GD?.fx?.[c]; if (!s?.length) return null; const [d, v] = s[s.length - 1]; const old = s.find(q => q[0] >= d - years * 365.25); return old ? (v / old[1] - 1) * 100 : null; }
+const fmtCur = (v, c) => { if (v == null || !isFinite(v)) return '–'; const z = v >= 1000 || ['JPY', 'KRW', 'IDR'].includes(c); return CURINFO[c][0] + v.toLocaleString('en-IN', { maximumFractionDigits: z ? 0 : 2, minimumFractionDigits: z ? 0 : 2 }); };
+const fxNote = () => `<p class="gfxnote"><b>Exchange rate disclaimer:</b> The rates shown are indicative mid-market reference rates${LIVEFX.r ? ' (refreshed about every minute)' : GD?.fx?.USD ? ' as of ' + new Date(GD.fx.USD[GD.fx.USD.length - 1][0] * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''}, sourced from third-party data providers, and are provided for information only. They are not a quote or an offer to buy or sell any currency. The rate applied to your transaction will be set by your bank, authorised dealer or investment platform, will usually include a mark-up and charges, and may differ materially from the rate shown. Rates may be delayed and can change without notice. India MF Tracker does not provide foreign exchange or remittance services and accepts no liability for decisions made on the basis of these rates.</p>`;
+function fxChain(amt, c) {
+  const usd = inrPer('USD'), loc = inrPer(c); if (!usd || !loc) return '<p class="meta">Exchange rates are loading…</p>';
   const mv = v => v == null ? 'moved (no data)' : Math.abs(v) < 0.05 ? 'was unchanged' : v > 0 ? `<b class="neg">fell ${(v / (1 + v / 100)).toFixed(1)}%</b>` : `<b class="pos">rose ${(-v / (1 + v / 100)).toFixed(1)}%</b>`;
-  const m = etf && gMkt(etf);
-  box.querySelector('.gfxout').innerHTML = `<div class="gchain">
-      <div><span class="meta">You pay</span><b>${rupee(amt)}</b></div><i aria-hidden="true">→</i>
-      <div><span class="meta">Sent as US dollars</span><b>${fmtCur(inUsd, '$', 'USD')}</b></div>${c !== 'USD' ? `<i aria-hidden="true">→</i>
-      <div><span class="meta">Worth in ${row[1]}</span><b>${fmtCur(inLoc, sym, c)}</b></div>` : ''}</div>
-    <p class="meta">Rates: $1 = ₹${usd.toFixed(2)}${c !== 'USD' ? ` · $1 = ${fmtCur(locPerUsd, sym, c)} · ${sym.trim()}1 = ₹${loc < 1 ? loc.toFixed(4) : loc.toFixed(2)}` : ''}. </p>
-    <p class="gfxnote"><b>Exchange rate disclaimer:</b> The rates shown are indicative mid-market reference rates${LIVEFX.r ? ' (refreshed about every minute)' : ' as of ' + (GD?.fx?.USD ? new Date(GD.fx.USD[GD.fx.USD.length - 1][0] * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'the last daily update')}, sourced from third-party data providers, and are provided for information only. They are not a quote or an offer to buy or sell any currency. The rate applied to your transaction will be set by your bank, authorised dealer or investment platform, will usually include a mark-up and charges, and may differ materially from the rate shown. Rates may be delayed and can change without notice. India MF Tracker does not provide foreign exchange or remittance services and accepts no liability for decisions made on the basis of these rates.</p>
-    <ul class="gcheck">
-      <li><b>In the last year</b> the rupee ${mv(ru)} against the US dollar${c !== 'USD' ? ` and ${mv(rl)} against the ${CURNAME[c]}` : ''}. ${ru != null && ru > 0 ? 'A weaker rupee makes money held abroad worth more in rupees.' : ru != null ? 'A stronger rupee makes money held abroad worth less in rupees.' : ''}</li>
-      <li><b>What if the rupee moves 5%?</b> Your ${fmtCur(inUsd, '$', 'USD')} would be worth <b>${rupee(inUsd * usd * 1.05)}</b> if the rupee weakens 5%, or <b>${rupee(inUsd * usd * 0.95)}</b> if it strengthens 5%, before any change in the investment itself.</li>
-      ${c !== 'USD' ? `<li>Most platforms for Indians take money in dollars. Shares in ${row[1].replace(/ \(.*\)/, '')} are priced in ${c}, so a US-listed fund holding them moves with both that market and the ${CURNAME[c]}–dollar rate.</li>` : ''}
-      ${m ? `<li><b>${row[1]} market</b> through ${m.sym} (${M.esc(m.name)}): <span class="${M.cls(gRet(m.sym, '1Y'))}">${pcs(gRet(m.sym, '1Y'))}</span> in 1 year, <span class="${M.cls(gRet(m.sym, '5Y'))}">${pcs(gRet(m.sym, '5Y'))}</span> a year over 5 years, in rupees.</li>` : ''}
-    </ul>`;
+  const inUsd = amt / usd;
+  return `<div class="gchain"><div><span class="meta">You pay</span><b>${rupee(amt)}</b></div><i aria-hidden="true">→</i><div><span class="meta">In US dollars</span><b>${fmtCur(inUsd, 'USD')}</b></div>${c !== 'USD' ? `<i aria-hidden="true">→</i><div><span class="meta">In ${CURINFO[c][1]}</span><b>${fmtCur(amt / loc, c)}</b></div>` : ''}</div>
+    <p class="meta">$1 = ₹${usd.toFixed(2)}${c !== 'USD' ? ` · $1 = ${fmtCur(usd / loc, c)} · ${CURINFO[c][0].trim()}1 = ₹${loc < 1 ? loc.toFixed(4) : loc.toFixed(2)}` : ''}. In the last year the rupee ${mv(fxChange('USD'))} against the US dollar${c !== 'USD' ? ` and ${mv(fxChange(c))} against the ${CURINFO[c][1]}` : ''}. A weaker rupee makes money held abroad worth more in rupees; a stronger rupee, less. If the rupee moves 5%, ${fmtCur(inUsd, 'USD')} is worth ${rupee(inUsd * usd * 1.05)} (weaker) or ${rupee(inUsd * usd * 0.95)} (stronger).</p>`;
 }
-function renderGlobalPlan(p, gl) {
-  const box = $('pGlobal'), g = plan.g || {};
-  const share = g.share ?? G_SHARE[p.risk];
-  $('pGShareO').textContent = share + '%'; $('pGShare').value = share;
-  document.querySelectorAll('#pGlo button').forEach(b => b.classList.toggle('on', (b.dataset.g === 'on') === !!g.on));
-  document.querySelectorAll('#pGRoute button').forEach(b => b.classList.toggle('on', b.dataset.route === (g.route || 'lrs')));
-  $('pGOpts').hidden = !g.on;
-  if (!gl.on) { box.innerHTML = ''; return; }
+// ---- the Global tab ----
+function renderGlobalTab(p, gl) {
+  const box = $('pGlobal'); if (!box) return;
   if (!GD) { loadGlobal(); box.innerHTML = '<p class="meta">Loading world market data…</p>'; return; }
+  pullLiveFx();
+  const g = plan.g, mk = GMARKETS.find(x => x.k === (g.mk || 'us')) || GMARKETS[0];
+  const types = GTYPES.filter(([t]) => t === 'stock' ? GD.markets.some(m => m.kind === 'stock' && mk.countries.includes(m.country)) : t === 'etf' ? mk.etfs.some(gMkt) : t === 'bond' ? mk.bonds.some(gMkt) : fundsFor(mk).length);
+  const type = types.some(([t]) => t === g.type) ? g.type : (types.find(([t]) => t === 'etf') || types[0])?.[0]; // ETFs first: the simplest way in
+  const sipG = p.sip * gl.share, lumpG = p.lump * gl.share, picks = gl.on ? gl.picks : gPicks(p), per = g.per || '5Y';
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
-  const sipG = p.sip * gl.share, lumpG = p.lump * gl.share, yr1 = sipG * 12 + lumpG, fx = usdInr();
-  let body = '';
-  if (gl.route === 'mf') {
-    const s = slotStats.intl, opts = s?.opts || [];
-    body = `<p>Your ${Math.round(gl.share * 100)}% abroad goes into <b>Indian international funds</b>: you invest in rupees through any mutual fund app; the fund house invests abroad. No LRS, no TCS, no foreign account and nothing extra to report in Schedule FA.</p>
-      <p class="warn">Indian funds as a whole have an overseas investment limit set by SEBI and RBI, so some international funds pause new money or SIPs from time to time. Check that the fund accepts new investments before you start.</p>
-      ${opts.length ? `<div class="alts">${opts.map(o => `<button type="button" class="alt" data-gfund="${o.f.code}"><span class="tags">${o.tags.map(t => `<em>${t}</em>`).join('')}</span><b>${M.esc(M.shortName(o.f.name))}</b><span class="am">${M.P[s.ix] || s.basis} ${pc(o.f.ret[s.ix])} a year${o.f.ter != null ? ' · cost ' + o.f.ter.toFixed(2) + '%' : ''}</span><span class="view">Details ›</span></button>`).join('')}</div>` : '<p class="meta">No international fund data yet.</p>'}
-      <p class="meta">Tax: gains on units held over 24 months are taxed at 12.5%; within 24 months, at your income-tax slab.</p>`;
-  } else {
-    const rows = Object.entries(gl.mix).map(([k, w]) => { const b = GBLOCKS[k], m = gMkt(b.sym);
-      return `<tr><td><b>${b.name}</b><small>${b.sym}${m ? '' : ''} · ${b.what}. Ireland-listed alternative: ${b.ucits}</small></td><td class="n"><b>${w}%</b><small>${rupee(sipG * w / 100)}/mo</small></td><td class="n ${M.cls(gRet(b.sym, '5Y'))}">${pc(gRet(b.sym, '5Y'))}</td><td class="n ${M.cls(gRet(b.sym, '10Y'))}">${pc(gRet(b.sym, '10Y'))}</td></tr>`; }).join('');
-    const over = Math.max(0, yr1 - LRS.tcsFree), tcs = over * LRS.tcs, usd = fx ? yr1 / fx : null, rt = rupeeTrend(10);
-    body = `<p>Your ${Math.round(gl.share * 100)}% abroad is invested <b>directly in foreign ETFs</b> through an international investing account (a global broker, or an Indian app that partners with one, or a GIFT City platform). Money goes out under the <b>Liberalised Remittance Scheme (LRS)</b>; buying listed foreign shares and ETFs this way is "overseas portfolio investment" (OPI).</p>
-      <div class="tw"><table class="rtab btab gptab"><thead><tr><th>Building block (US-listed ETF)</th><th class="n">Share</th><th class="n">5 yrs, ₹</th><th class="n">10 yrs, ₹</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="meta">Past returns a year in rupees, including dividends and interest, so they also include the rupee's fall against the dollar${rt != null ? ` (about ${rt.toFixed(1)}% a year over the last 10 years)` : ''}. A falling rupee adds to returns from abroad; a rising rupee would cut them. Past returns are not a promise.</p>
-      <h3 class="iph3">Your LRS check, first year</h3>
-      <ul class="gcheck">
-        <li>Money sent abroad: <b>${lakhCr(yr1)}</b>${usd ? ` (about $${Math.round(usd).toLocaleString('en-IN')})` : ''} a year. The LRS limit is <b>$2,50,000 per person per financial year</b>, counting all purposes (travel, education, gifts and investment together). ${usd != null ? (usd > LRS.usd ? '<b class="neg">This is above the limit.</b>' : '✓ Within the limit.') : ''}</li>
-        <li>Tax collected at source (TCS): none on the first <b>₹10 lakh</b> sent abroad in a financial year (all LRS remittances together); <b>20%</b> on the part above that for investment. ${over > 0 ? `<b>Your plan: about ${rupee(tcs)} TCS</b> on ${lakhCr(over)}. It is not an extra tax: it is credited against your income tax (or refunded) when you file your return, but the money is held until then.` : '✓ Your plan stays under ₹10 lakh a year, so no TCS (if you send nothing else abroad).'}</li>
-        <li>Not allowed under LRS: margin trading or derivatives (futures and options) on foreign exchanges.</li>
-      </ul>
-      <h3 class="iph3">Tax and reporting in India</h3>
-      <ul class="gcheck">
-        <li><b>Capital gains:</b> foreign shares and ETFs held over 24 months: 12.5% (no indexation, and no ₹1.25 lakh exemption). Sold within 24 months: taxed at your slab.</li>
-        <li><b>Dividends:</b> taxed at your slab in India. The US keeps 25% of dividends for Indian residents under the tax treaty; you can claim credit for it in India by filing Form 67.</li>
-        <li><b>Schedule FA:</b> list your foreign holdings in your income-tax return every year (for the calendar year, January–December). Not reporting can lead to a ₹10 lakh penalty under the Black Money Act; for foreign assets other than property worth up to ₹20 lakh in total, there is no penalty or prosecution, but they should still be reported.</li>
-        <li><b>US estate tax:</b> people who are not US citizens or residents can owe US estate tax (up to 40%) on US-listed shares and ETFs above $60,000 if they die holding them. The Ireland-listed (UCITS) alternatives shown above are not US assets, and pay 15% US tax on dividends inside the fund instead of 25%.</li>
-      </ul>`;
+  const inPicks = k => picks[k] != null;
+  const btn = k => `<button type="button" class="gadd${inPicks(k) ? ' on' : ''}" data-gadd="${k}">${inPicks(k) ? '✓ Added' : '+ Add'}</button>`;
+  // header: share and currency chain for this market
+  let head = gl.on ? `<div class="rgrid gsplit"><div><span class="meta">India each month</span><b>${rupee(p.sip - sipG)}</b></div><div><span class="meta">Abroad each month</span><b>${rupee(sipG)}</b></div>${lumpG ? `<div><span class="meta">One-time abroad</span><b>${lakhCr(lumpG)}</b></div>` : ''}<div><span class="meta">Abroad: return assumed</span><b>${(gl.exp * 100).toFixed(1)}% a year</b></div></div>`
+    : `<p class="ginfo">Move <b>Share abroad</b> (left) above 0% to put part of your plan into the markets below. You can explore them and the currency converter now; items marked ✓ are the suggested starting picks for your risk level.</p>`;
+  const fxc = mk.cur;
+  const fxBox = `<div class="gfx"><h3 class="iph3">Your rupees in ${mk.name}</h3><div class="gfxin"><label><span>Amount (₹)</span><input id="pGFxAmt" type="number" inputmode="numeric" min="0" step="500" value="${Math.round(g.fxAmt ?? (sipG || 10000))}"></label></div><div class="gfxout">${fxChain(Math.max(0, g.fxAmt ?? (sipG || 10000)), fxc)}</div>${fxNote()}</div>`;
+  // market tabs, type tabs
+  const nIn = m => Object.keys(picks).filter(k => { const it = gItem(k); if (!it) return false; if (it.kind === 'fund') return m.fund && m.fund.test(it.f.name); return m.countries.includes(it.m.country) || m.etfs.includes(k) || m.bonds.includes(k); }).length;
+  const mtabs = `<div class="gmk" role="tablist" aria-label="Market">${GMARKETS.filter(m => m.countries.length || m.etfs.length).map(m => `<button type="button" data-gmk="${m.k}" class="${m === mk ? 'on' : ''}">${m.name}${nIn(m) ? ` <em>${nIn(m)}</em>` : ''}</button>`).join('')}</div>`;
+  const ttabs = `<div class="seg gty" role="tablist">${types.map(([t, l]) => `<button type="button" data-gty="${t}" class="${t === type ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  // suggestions
+  const sug = type ? gSuggest(mk, type, p.risk) : [];
+  const cardOf = s => { const it = gItem(s.key); if (!it) return ''; const R = it.m ? gRets(it.m, per) : null;
+    return `<div class="gcard"><span class="tags">${s.tags.map(t => `<em>${t}</em>`).join('')}</span><b>${M.esc(it.name)}</b><small>${M.esc(it.sub)}${it.m ? ' · ' + it.m.cur : ''}</small>
+      ${R ? `<span class="g3">${per}: <span class="${M.cls(R.loc)}">${pc(R.loc)}</span> ${it.m.cur} · <span class="${M.cls(R.usd)}">${pc(R.usd)}</span> $ · <b class="${M.cls(R.inr)}">${pc(R.inr)}</b> ₹ a year</span>` : `<span class="g3">${['1Y', '3Y', '5Y'].map(q => `${q} <b class="${M.cls(fRet(it.f, q))}">${pc(fRet(it.f, q))}</b>`).join(' · ')} in ₹</span>`}
+      <p class="gwhy">${M.esc(s.why)}</p>${btn(s.key)}${it.kind === 'fund' ? ` <button type="button" class="link" data-gfund="${it.f.code}">Details ›</button>` : ''}</div>`; };
+  const sugHtml = sug.length ? `<h3 class="iph3">Suggestions</h3>${type === 'stock' ? '<p class="warn">A single company can fall much further than a fund. If you buy individual shares, keep each one a small part of your plan.</p>' : ''}<div class="gcards">${sug.map(cardOf).join('')}</div>` : '';
+  // full list
+  let rows = [];
+  if (type === 'fund') rows = fundsFor(mk).sort((a, b) => (fRet(b, '5Y') ?? fRet(b, '3Y') ?? -99) - (fRet(a, '5Y') ?? fRet(a, '3Y') ?? -99)).map(f => `<tr><td><b>${M.esc(M.shortName(f.name))}</b><small>${M.esc(f.sub)}${f.ter != null ? ' · cost ' + f.ter.toFixed(2) + '%' : ''}</small></td>${['1Y', '3Y', '5Y'].map(q => `<td class="n ${M.cls(fRet(f, q))}">${pc(fRet(f, q))}</td>`).join('')}<td class="n">${btn('mf:' + f.code)}</td></tr>`);
+  else if (type) {
+    const list = type === 'stock' ? GD.markets.filter(m => m.kind === 'stock' && mk.countries.includes(m.country)) : (type === 'etf' ? mk.etfs : mk.bonds).map(gMkt).filter(Boolean);
+    rows = list.sort((a, b) => (gRets(b, per).inr ?? -99) - (gRets(a, per).inr ?? -99)).map(m => { const R = gRets(m, per);
+      return `<tr><td><b>${M.esc(m.name)}</b><small>${m.sym} · ${m.country}${type === 'bond' && BOND_NOTE[m.sym] ? ' · ' + BOND_NOTE[m.sym][0] : ''} · last ${fmtCur(m.last, m.cur)}</small></td><td class="n ${M.cls(R.loc)}">${pc(R.loc)}</td><td class="n ${M.cls(R.usd)}">${pc(R.usd)}</td><td class="n ${M.cls(R.inr)}"><b>${pc(R.inr)}</b></td><td class="n">${btn(m.sym)}</td></tr>`; });
   }
-  box.innerHTML = `<div class="panel-h"><h2>Your global part · ${Math.round(gl.share * 100)}%</h2></div>
-    <div class="rgrid gsplit"><div><span class="meta">India each month</span><b>${rupee(p.sip - sipG)}</b></div><div><span class="meta">Abroad each month</span><b>${rupee(sipG)}</b></div>${lumpG ? `<div><span class="meta">One-time abroad</span><b>${lakhCr(lumpG)}</b></div>` : ''}<div><span class="meta">Abroad: return assumed${gl.route === 'lrs' ? ' (lower of 5 and 10 yrs)' : ''}</span><b>${(gl.exp * 100).toFixed(1)}% a year</b></div></div>
-    <div class="gfx" id="pGFx"><h3 class="iph3">Your rupees in other currencies</h3>
-      <div class="gfxin"><label><span>Amount (₹)</span><input id="pGFxAmt" type="number" inputmode="numeric" min="0" step="500" value="${Math.round(g.fxAmt ?? sipG)}"></label>
-      <label><span>Market</span><select id="pGFxCur">${GCUR.map(([c, n]) => `<option value="${c}"${c === (g.fxCur || 'USD') ? ' selected' : ''}>${n} · ${c}</option>`).join('')}</select></label></div>
-      <div class="gfxout"></div></div>
-    ${body}
-    <p class="meta gdisc"><b>Disclaimer:</b> This section is general and educational information. It is not investment, tax, legal or foreign-exchange advice, and not a recommendation or solicitation to buy or sell any security or fund. The ETFs and funds named are examples of broad market building blocks, not endorsements. Overseas investments carry market, currency, liquidity, regulatory and tax risks, and past returns do not indicate future returns. Limits and rules under FEMA, the Liberalised Remittance Scheme, the Overseas Investment Rules and the Income-tax Act may change. Please consult a SEBI-registered investment adviser and a chartered accountant, and confirm current requirements with your authorised dealer bank, before investing abroad.</p>`;
-  renderGFx(); pullLiveFx();
+  const perSel = type === 'fund' ? '' : `<div class="seg gper" role="group" aria-label="Period">${['1Y', '3Y', '5Y', '10Y'].map(q => `<button type="button" data-gper="${q}" class="${q === per ? 'on' : ''}">${q}</button>`).join('')}</div>`;
+  const thead = type === 'fund' ? '<th class="n">1Y</th><th class="n">3Y</th><th class="n">5Y</th>' : `<th class="n">${mk.cur === 'USD' ? '$' : 'Local'}</th><th class="n">$</th><th class="n">₹</th>`;
+  const listHtml = rows.length ? `<h3 class="iph3">All ${GTYPES.find(t => t[0] === type)[1].toLowerCase()} for ${mk.name} ${perSel}</h3><div class="tw"><table class="rtab btab gtab"><thead><tr><th>Name</th>${thead}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <p class="meta">${type === 'fund' ? 'Indian mutual funds that invest in this market: you invest in rupees through any mutual fund app. No LRS, no TCS, nothing to report in Schedule FA. Some pause new money because of the industry\'s overseas investment limit; check before you start.' : `Returns a year over ${per}: in the listing currency, in US dollars and in rupees. ${type === 'stock' ? 'Shares are price returns before dividends.' : 'ETFs and bonds include dividends and interest where the data has them.'} Bought through an overseas account under LRS.`}</p>`
+    : `<p class="meta">Nothing in our data for this part of ${mk.name}.${type === 'bond' ? ' See USA or Whole world for bond funds.' : ''}</p>`;
+  // the visitor's global picks
+  let mine = '';
+  if (gl.on && Object.keys(picks).length) {
+    const usdR = inrPer('USD'); let lrsMonth = 0;
+    const prow = Object.entries(picks).sort((a, b) => b[1] - a[1]).map(([k, w]) => { const it = gItem(k); if (!it) return ''; const amt = sipG * w / 100; if (it.lrs) lrsMonth += amt; const loc = inrPer(it.cur);
+      return `<div class="mrow"><span class="mname"><b>${M.esc(it.name)}</b><small>${M.esc(it.sub)} · assumes ${it.assumed.toFixed(1)}% a year</small></span>
+        <span class="gamt">${rupee(amt)}${usdR ? ` · ${fmtCur(amt / usdR, 'USD')}` : ''}${it.cur !== 'USD' && it.cur !== 'INR' && loc ? ` · ${fmtCur(amt / loc, it.cur)}` : ''}<small>a month → could be ${lakhCr(fv(amt, lumpG * w / 100, it.assumed / 100, p.years))} in ${p.years} yrs</small></span>
+        <span class="mstep"><button type="button" class="ms" data-gk="${k}" data-gd="-5" aria-label="Less">−</button><input type="number" class="gpct" data-gk="${k}" min="0" max="100" value="${w}" aria-label="Share %"><span class="pc">%</span><button type="button" class="ms" data-gk="${k}" data-gd="5" aria-label="More">+</button></span>
+        <button type="button" class="mx" data-grm="${k}" aria-label="Remove">×</button></div>`; }).join('');
+    const yrs = p.years, fvG = fv(sipG, lumpG, gl.exp, yrs), inv = sipG * 12 * yrs + lumpG;
+    const yr1 = lrsMonth * 12 + lumpG * (Object.entries(picks).filter(([k]) => gItem(k)?.lrs).reduce((a, [, w]) => a + w, 0) / 100);
+    const over = Math.max(0, yr1 - LRS.tcsFree), usdYr = usdR ? yr1 / usdR : null;
+    mine = `<div class="gmine"><div class="medit-h"><span><b>${g.picks && Object.keys(g.picks).length ? 'Your global picks' : 'Suggested global picks'}</b> · ${Object.keys(picks).length} choices. Add from any market below; shares rebalance to 100%.</span>${g.picks && Object.keys(g.picks).length ? '<button type="button" class="ghost sm" id="pGReset">Back to suggested</button>' : ''}</div>${prow}
+      <div class="rgrid gproj"><div><span class="meta">Abroad: you invest</span><b>${lakhCr(inv)}</b></div><div><span class="meta">Could grow to</span><b class="up">${lakhCr(fvG)}</b>${usdR ? `<small class="meta">about ${fmtCur(fvG / usdR, 'USD')} at today's rate</small>` : ''}</div><div><span class="meta">Range</span><b class="rng">${lakhCr(fv(sipG, lumpG, Math.max(gl.exp - 0.03, 0), yrs))} – ${lakhCr(fv(sipG, lumpG, gl.exp + 0.03, yrs))}</b></div></div>
+      <p class="meta">Each choice assumes the lower of its 5- and 10-year returns in rupees, capped at ${ITEM_CAP}% a year (exceptional past runs rarely repeat). Past returns are not a promise.</p>
+      <h3 class="iph3">LRS check, first year</h3><ul class="gcheck">
+        <li>Sent abroad under LRS (stocks, ETFs, bonds): <b>${lakhCr(yr1)}</b>${usdYr != null ? ` (about ${fmtCur(usdYr, 'USD')})` : ''} a year. Limit: <b>$2,50,000 per person per financial year</b>, all purposes together. ${usdYr != null ? (usdYr > LRS.usd ? '<b class="neg">Above the limit.</b>' : '✓ Within the limit.') : ''}</li>
+        <li>TCS: none on the first <b>₹10 lakh</b> a financial year (all LRS remittances together); <b>20%</b> above that for investment. ${over > 0 ? `<b>About ${rupee(over * LRS.tcs)}</b> on ${lakhCr(over)}; adjusted against your income tax (or refunded) when you file your return.` : '✓ Under ₹10 lakh, so no TCS (if you send nothing else abroad).'} Indian funds are not counted: they need no LRS.</li>
+      </ul></div>`;
+  }
+  const rules = `<details class="grules"><summary>Rules, tax and reporting for investing abroad</summary><ul class="gcheck">
+      <li><b>How:</b> open an international investing account (a global broker, an Indian app that partners with one, or a GIFT City platform). Money goes out under the Liberalised Remittance Scheme; buying listed foreign shares, ETFs and bonds is "overseas portfolio investment" under the Overseas Investment Rules, 2022. Margin trading and derivatives on foreign exchanges are not allowed.</li>
+      <li><b>Capital gains:</b> foreign shares and ETFs held over 24 months: 12.5% (no indexation, no ₹1.25 lakh exemption). Within 24 months: your slab rate. Indian international funds: also 12.5% after 24 months.</li>
+      <li><b>Dividends:</b> taxed at your slab. The US keeps 25% for Indian residents under the tax treaty; claim credit in India with Form 67.</li>
+      <li><b>Schedule FA:</b> report foreign holdings in your income-tax return every year (calendar year). Non-disclosure can attract a ₹10 lakh penalty under the Black Money Act; foreign assets other than property worth up to ₹20 lakh in total face no penalty or prosecution, but should still be reported.</li>
+      <li><b>US estate tax:</b> non-US persons can owe US estate tax (up to 40%) on US-listed assets above $60,000. Ireland-listed (UCITS) versions of the same index funds, listed in London, are not US assets and pay 15% US tax on dividends inside the fund instead of 25%. Examples: VWRA (world), CSPX (S&P 500), CNDX (Nasdaq 100), EIMI (emerging markets), IB01 (US T-bills).</li></ul></details>`;
+  box.innerHTML = head + mine + fxBox + `<h2 class="gh2">Choose by market</h2>` + mtabs + ttabs + sugHtml + listHtml + rules +
+    `<p class="meta gdisc"><b>Disclaimer:</b> This section is general and educational information. It is not investment, tax, legal or foreign-exchange advice, and not a recommendation or solicitation to buy or sell any security or fund. "Suggestions" are mechanical rankings of past data with the stated reasons, not endorsements. Overseas investments carry market, currency, liquidity, regulatory and tax risks, and past returns do not indicate future returns. Limits and rules under FEMA, the Liberalised Remittance Scheme, the Overseas Investment Rules and the Income-tax Act may change. Please consult a SEBI-registered investment adviser and a chartered accountant, and confirm current requirements with your authorised dealer bank, before investing abroad.</p>`;
+}
+function setGPick(k, v, p) { // set one pick's share; the others rebalance to 100
+  const cur = { ...gPicks(p) }; v = Math.max(0, Math.min(100, Math.round(v)));
+  if (v === 0) { delete cur[k]; plan.g.picks = Object.keys(cur).length ? to100(cur) : {}; return; }
+  const others = Object.keys(cur).filter(x => x !== k), rest = others.reduce((a, x) => a + cur[x], 0), out = { [k]: v };
+  if (v >= 100 || !others.length) { plan.g.picks = { [k]: 100 }; return; }
+  others.forEach(x => out[x] = rest > 0 ? cur[x] * (100 - v) / rest : (100 - v) / others.length);
+  plan.g.picks = Object.fromEntries(Object.entries(to100(out)).filter(([, w]) => w > 0));
 }
 
 function renderPlan() {
@@ -380,7 +463,7 @@ function renderPlan() {
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
   $('pMix').innerHTML = mix.map(([k, w]) => { const s = slotStats[k], ch = chosen(k), per = M.P[s.ix] || s.basis;
     return `<div class="slot"><div class="slot-h"><span><i class="dot" style="background:${ASSET_COL[SLOTS[k].asset]}"></i><b>${SLOTS[k].name}</b></span>
-      <span class="slot-n"><b>${w}%</b> · ${rupee(p.sip * w / 100)}/month · past median ${s.exp == null ? '–' : s.exp.toFixed(1) + '% a year (' + s.basis + ')'}</span></div>
+      <span class="slot-n"><b>${w}%</b> · ${rupee(p.sip * (1 - (plan.g.share || 0) / 100) * w / 100)}/month · past median ${s.exp == null ? '–' : s.exp.toFixed(1) + '% a year (' + s.basis + ')'}</span></div>
       ${SLOTS[k].note ? `<p class="meta snote">${SLOTS[k].note}</p>` : ''}
       ${s.opts?.length ? `<p class="meta">Pick a fund for this part. ${s.n} funds in this category; these stand out:</p><div class="alts">${s.opts.map(o => { const f = o.f;
         return `<button type="button" class="alt${f === ch ? ' on' : ''}" data-slot="${k}" data-pick="${f.code}" aria-pressed="${f === ch}">
@@ -388,22 +471,40 @@ function renderPlan() {
           <span class="am">${per} ${pc(f.ret[s.ix])} a year${f.ter != null ? ' · cost ' + f.ter.toFixed(2) + '%' : ''}${f.risk?.[1] != null ? ' · Sharpe ' + f.risk[1].toFixed(2) : ''}${f.aum ? ' · ₹' + Math.round(f.aum).toLocaleString('en-IN') + ' Cr' : ''}</span>
           <span class="view" data-code="${f.code}">Details ›</span></button>`; }).join('')}</div>` : '<p class="meta">No fund with enough history in this category yet.</p>'}</div>`; }).join('')
     + '<p class="meta">Past returns are not a promise. "Top scored" is a mechanical score of past return, return for the risk taken and cost (<a href="about.html">how</a>), not a recommendation. Tap a fund to choose it; "Details" opens its full page.</p>';
-  renderGlobalPlan(p, gl);
+  // India / Global tabs
+  $('pTabs').querySelectorAll('[data-pt]').forEach(b => { const on = b.dataset.pt === plan.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('pTabInAmt').textContent = rupee(p.sip * (1 - gl.share)) + '/mo'; $('pTabGlAmt').textContent = gl.on ? rupee(p.sip * gl.share) + '/mo' : 'explore';
+  $('pTabIn').hidden = plan.tab !== 'in'; $('pTabGl').hidden = plan.tab !== 'gl';
+  $('pGShareO').textContent = (plan.g.share || 0) ? plan.g.share + '%' : '0% (India only)'; $('pGShare').value = plan.g.share || 0;
+  if (plan.tab === 'gl') renderGlobalTab(p, gl);
   try { localStorage.setItem('mft:plan', JSON.stringify(p)); } catch {}
 }
 
 function initPlan() {
-  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; plan.custom = p.custom && typeof p.custom === 'object' ? p.custom : null; plan.pick = p.pick || {}; if (p.g && typeof p.g === 'object') plan.g = { on: !!p.g.on, share: p.g.share ?? null, route: p.g.route === 'mf' ? 'mf' : 'lrs', fxCur: p.g.fxCur || 'USD' }; } } catch {}
-  if (plan.g.on) loadGlobal();
+  try { const p = JSON.parse(localStorage.getItem('mft:plan')); if (p) { $('pSip').value = p.sip; $('pLump').value = p.lump; $('pYears').value = p.years; plan.risk = p.risk || 3; $('pGoal').value = p.goal || ''; plan.custom = p.custom && typeof p.custom === 'object' ? p.custom : null; plan.pick = p.pick || {}; if (p.g && typeof p.g === 'object') plan.g = { share: Math.max(0, Math.min(50, +p.g.share || 0)), picks: p.g.picks && typeof p.g.picks === 'object' ? p.g.picks : null, mk: p.g.mk || 'us', type: p.g.type || null, per: p.g.per || '5Y', fxAmt: null }; if (p.tab === 'gl') plan.tab = 'gl'; } } catch {}
+  if (plan.g.share || plan.tab === 'gl') loadGlobal();
   $('planForm').addEventListener('input', renderPlan);
   $('planForm').addEventListener('submit', e => e.preventDefault());
   $('pRisk').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { plan.risk = +b.dataset.r; renderPlan(); } });
-  $('pGlo').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; plan.g.on = b.dataset.g === 'on'; if (plan.g.on) loadGlobal(); renderPlan(); });
-  $('pGRoute').addEventListener('click', e => { const b = e.target.closest('[data-route]'); if (!b) return; plan.g.route = b.dataset.route; if (plan.g.route === 'lrs') loadGlobal(); renderPlan(); });
-  $('pGShare').addEventListener('input', e => { plan.g.share = +e.target.value; });
-  $('pGlobal').addEventListener('click', e => { const b = e.target.closest('[data-gfund]'); if (b) M.openFund(b.dataset.gfund); });
-  $('pGlobal').addEventListener('input', e => { if (e.target.id === 'pGFxAmt') { plan.g.fxAmt = Math.max(0, +e.target.value || 0); renderGFx(); } });
-  $('pGlobal').addEventListener('change', e => { if (e.target.id === 'pGFxCur') { plan.g.fxCur = e.target.value; renderGFx(); } });
+  $('pTabs').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b) return; plan.tab = b.dataset.pt; if (plan.tab === 'gl') loadGlobal(); renderPlan(); });
+  $('pGShare').addEventListener('input', e => { plan.g.share = +e.target.value; if (plan.g.share) loadGlobal(); });
+  const gp = $('pGlobal');
+  gp.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return; const p = readPlan();
+    if (t.dataset.gfund) { M.openFund(t.dataset.gfund); return; }
+    if (t.dataset.gmk) { plan.g.mk = t.dataset.gmk; plan.g.type = null; }
+    else if (t.dataset.gty) plan.g.type = t.dataset.gty;
+    else if (t.dataset.gper) plan.g.per = t.dataset.gper;
+    else if (t.dataset.gadd) { const k = t.dataset.gadd, cur = gPicks(p), was = plan.g.share; if (!was) plan.g.share = G_SHARE[p.risk];
+      if (cur[k] != null) { if (was) setGPick(k, 0, p); } else { plan.g.picks = { ...cur }; setGPick(k, Object.keys(cur).length ? 10 : 100, p); } }
+    else if (t.dataset.grm) setGPick(t.dataset.grm, 0, p);
+    else if (t.dataset.gd) { const cur = gPicks(p); plan.g.picks = { ...cur }; setGPick(t.dataset.gk, (cur[t.dataset.gk] || 0) + +t.dataset.gd, p); }
+    else if (t.id === 'pGReset') plan.g.picks = null;
+    else return;
+    const y = scrollY; renderPlan(); scrollTo(0, y);
+  });
+  gp.addEventListener('change', e => { const i = e.target.closest('.gpct'); if (!i) return; const p = readPlan(); plan.g.picks = { ...gPicks(p) }; setGPick(i.dataset.gk, +i.value || 0, p); renderPlan(); });
+  gp.addEventListener('input', e => { if (e.target.id !== 'pGFxAmt') return; plan.g.fxAmt = Math.max(0, +e.target.value || 0); const mk = GMARKETS.find(x => x.k === (plan.g.mk || 'us')) || GMARKETS[0]; gp.querySelector('.gfxout').innerHTML = fxChain(plan.g.fxAmt, mk.cur); });
   const ed = $('pEdit');
   ed.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
