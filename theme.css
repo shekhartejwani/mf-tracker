@@ -156,6 +156,11 @@ dialog::backdrop{background:rgba(11,31,68,.45);backdrop-filter:blur(2px)}
 /* ---------- watchlist, portfolio, calculators ---------- */
 .star{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:22px;cursor:pointer;margin-left:auto}
 .star.on{color:#f59e0b;border-color:#f59e0b}
+.dcheck{margin:0 0 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+.dcheck summary{cursor:pointer;line-height:1.5}.dcheck summary u{color:var(--accent);text-decoration:none;font-weight:700}
+.dcheck .dok,.dcheck .dw{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;background:#16a34a;margin-right:4px}.dcheck .dw{background:#d97706}
+.dcheck table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:13px}.dcheck th,.dcheck td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}.dcheck .n{text-align:right;white-space:nowrap}
+.ds{font-weight:800}.ds.ok{color:#16a34a}.ds.warn{color:#d97706}.ds.fail{color:#dc2626}.ds.skip{color:var(--mute)}
 .whead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wadd{flex:none;height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--accent);color:#fff;font:700 15px Lato,Roboto,Arial,Helvetica,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .wadd span{font-size:20px;line-height:1}

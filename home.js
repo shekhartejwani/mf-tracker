@@ -441,4 +441,19 @@ window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; }
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.MF_EMBEDDED) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+
+// ---------------- daily data check (data/checks.json, written by check-data.mjs) ----------------
+(async () => {
+  try {
+    const r = await fetch((window.MF_BASE || '') + 'data/checks.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const c = await r.json(), el = $('dataCheck'); if (!c?.checks?.length) return;
+    const when = new Date(c.generatedAt), live = c.checks.filter(x => x.status !== 'skip'), bad = live.filter(x => x.status !== 'ok');
+    const t = when.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const mark = s => ({ ok: '✓', warn: '!', fail: '✕', skip: '–' })[s];
+    el.innerHTML = `<summary><span class="${bad.length ? 'dw' : 'dok'}">${bad.length ? '!' : '✓'}</span> Data checked ${t}: <b>${c.matched.toLocaleString('en-IN')} of ${c.checked.toLocaleString('en-IN')}</b> values match official sources (AMFI, BSE, NSE)${bad.length ? ` · ${bad.length} flagged below` : ''}. <u>Details</u></summary>
+      <table><tr><th>What</th><th>Checked against</th><th class="n">Matched</th></tr>${c.checks.map(x => `<tr><td><span class="ds ${x.status}">${mark(x.status)}</span> ${esc(x.name)}</td><td>${esc(x.source)}${x.note ? ` <small>(${esc(x.note)})</small>` : ''}</td><td class="n">${x.checked ? `${x.matched.toLocaleString('en-IN')} / ${x.checked.toLocaleString('en-IN')}` : '–'}</td></tr>`).join('')}</table>
+      <p class="meta">Every day, before publishing, FundVaani compares its numbers with AMFI's NAV file, BSE's end-of-day prices and NSE's index closes, and checks world prices and IPO data for freshness. Differences are listed here, not hidden.</p>`;
+    el.hidden = false;
+  } catch {}
+})();
 }
