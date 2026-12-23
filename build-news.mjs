@@ -99,7 +99,58 @@ async function quotes() {
     } catch (e) { console.warn('  quotes:', e.message); }
     await new Promise(r => setTimeout(r, 400));
   }
+  await fixPrev(out);
   return out;
+}
+
+// Yahoo's "previous close" is sometimes days old (its daily history can skip a session), which made the
+// 1-day change wrong. For exchange-traded indices, use the last price of the previous trading day from
+// recent hourly data instead, and for NSE indices the official closing value from NSE's daily file.
+const NSE_NAMES = { '^NSEI': 'Nifty 50', '^NSEBANK': 'Nifty Bank', '^NSMIDCP': 'Nifty Next 50', 'NIFTY_MIDCAP_100.NS': 'Nifty Midcap 100', '^INDIAVIX': 'India VIX',
+  '^CNXIT': 'Nifty IT', 'NIFTY_FIN_SERVICE.NS': 'Nifty Financial Services', '^CNXAUTO': 'Nifty Auto', '^CNXPHARMA': 'Nifty Pharma', '^CNXFMCG': 'Nifty FMCG',
+  '^CNXMETAL': 'Nifty Metal', '^CNXREALTY': 'Nifty Realty', '^CNXENERGY': 'Nifty Energy', '^CNXPSUBANK': 'Nifty PSU Bank', '^CNXINFRA': 'Nifty Infrastructure',
+  '^CNXMEDIA': 'Nifty Media', 'NIFTY_HEALTHCARE.NS': 'Nifty Healthcare Index', '^CNXCONSUM': 'Nifty India Consumption' };
+const ist = sec => new Date((sec + 19800) * 1000).toISOString().slice(0, 10); // YYYY-MM-DD in India time
+async function nseCloses(beforeDay) {
+  // NSE publishes one file per trading day with every index's official close; take the latest one before beforeDay.
+  for (let k = 1; k <= 8; k++) {
+    const d = new Date(Date.parse(beforeDay + 'T00:00:00Z') - k * 864e5), dd = d.toISOString().slice(0, 10);
+    const name = `${dd.slice(8, 10)}${dd.slice(5, 7)}${dd.slice(0, 4)}`;
+    try {
+      const res = await fetch(`https://archives.nseindia.com/content/indices/ind_close_all_${name}.csv`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
+      if (!res.ok) continue;
+      const m = new Map();
+      for (const line of (await res.text()).split(/\r?\n/).slice(1)) { const c = line.split(','); if (c.length > 5 && +c[5] > 0) m.set(c[0].trim().toLowerCase(), +c[5]); }
+      if (m.size) return { day: dd, m };
+    } catch {}
+  }
+  return null;
+}
+async function fixPrev(out) {
+  const exch = out.filter(q => ['India', 'Sector', 'World'].includes(q.group) && q.t);
+  for (let i = 0; i < exch.length; i += 20) {
+    const part = exch.slice(i, i + 20);
+    try {
+      const q = new URLSearchParams({ symbols: part.map(x => x.sym).join(','), range: '5d', interval: '60m' });
+      const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json(), by = new Map((j.spark?.result || []).map(r => [r.symbol, r.response?.[0]]));
+      for (const x of part) {
+        const r = by.get(x.sym); if (!r?.timestamp) continue;
+        const off = r.meta?.gmtoffset || 0, day = s => new Date((s + off) * 1000).toISOString().slice(0, 10), today = day(x.t);
+        const cl = r.indicators?.quote?.[0]?.close || []; let last = null;
+        r.timestamp.forEach((t, k) => { if (cl[k] > 0 && day(t) < today) last = cl[k]; });
+        if (last) x.prev = +last.toPrecision(7);
+      }
+    } catch (e) { console.warn('  previous close:', e.message); }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  const nse = out.filter(q => NSE_NAMES[q.sym] && q.t);
+  if (nse.length) {
+    const f = await nseCloses(ist(Math.max(...nse.map(q => q.t))));
+    if (f) for (const q of nse) { const v = f.m.get(NSE_NAMES[q.sym].toLowerCase()); if (v && f.day < ist(q.t)) q.prev = v; }
+  }
+  for (const q of out) if (q.prev) q.chg = Math.round((q.price / q.prev - 1) * 1e4) / 100;
 }
 
 async function main() {

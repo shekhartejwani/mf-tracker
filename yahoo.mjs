@@ -36,6 +36,9 @@ async function sparkBatch(batch, range, interval, out) {
         if (!ts || !cl) continue;
         const off = resp.meta?.gmtoffset || 0, m = new Map();
         ts.forEach((t, k) => { if (cl[k] > 0) m.set(dayOf(t + off), cl[k]); });
+        // Yahoo's daily history sometimes leaves the latest session empty; its quote still has the price.
+        const rp = resp.meta?.regularMarketPrice, rt = resp.meta?.regularMarketTime;
+        if (rp > 0 && rt && !m.has(dayOf(rt + off)) && dayOf(rt + off) >= Math.max(0, ...m.keys())) m.set(dayOf(rt + off), rp);
         out.set(r.symbol, [...m].sort((a, b) => a[0] - b[0]));
       }
       await sleep(400); // be polite: about 2 requests a second
@@ -58,9 +61,13 @@ export async function history(symbols) {
     for (const [k, v] of await spark(missD, '1y', '1d')) daily.set(k, v);
     for (const [k, v] of await spark(missW, '10y', '1wk')) weekly.set(k, v);
   }
+  // Yahoo's daily history occasionally skips a whole recent session; fill those days from hourly data.
+  const recent = await spark(symbols, '5d', '60m');
   const out = new Map();
   for (const s of symbols) {
-    const d = daily.get(s) || [], w = weekly.get(s) || [];
+    let d = daily.get(s) || [], w = weekly.get(s) || [];
+    const have = new Set(d.map(p => p[0])), add = (recent.get(s) || []).filter(p => !have.has(p[0]) && d.length && p[0] > d[0][0]);
+    if (add.length) d = [...d, ...add].sort((a, b) => a[0] - b[0]);
     const first = d.length ? d[0][0] : Infinity;
     const pts = [...w.filter(p => p[0] < first), ...d];
     if (pts.length >= 2) out.set(s, pts);
