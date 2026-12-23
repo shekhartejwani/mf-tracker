@@ -144,7 +144,7 @@ function openMarket(sym) {
   const i = M.P.indexOf('1Y');
   $('gFundsH').textContent = head;
   $('gFunds').innerHTML = fs.slice().sort((x, y) => (y.ret[i] ?? -1e9) - (x.ret[i] ?? -1e9)).map(f => `<button class="frow" data-code="${f.code}"><span>${esc(f.name)}</span><b class="${cls(f.ret[i])}">1Y ${pct(f.ret[i])}</b></button>`).join('');
-  window.MFN?.fill($('gNews'), NEWSWORDS(m), $('gNewsH'));
+  window.MFN?.fill($('gNews'), NEWSWORDS(m), $('gNewsH'), { tag: m.country === 'India' ? 'Markets' : m.kind === 'commodity' || m.kind === 'cetf' ? 'Commodities' : 'Global' });
   if (!$('gdlg').open) $('gdlg').showModal();
   drawMarket();
 }

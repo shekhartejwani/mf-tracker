@@ -95,7 +95,7 @@ function openStock(code) {
   $('sLastNote').textContent = `BSE close on ${M.dmy(S.asOf)} · ${r.vol.toLocaleString('en-IN')} shares (${crore(r.turn)}) traded`;
   $('sRanges').innerHTML = ['1M', '6M', '1Y', '3Y', '5Y', '10Y'].map(x => `<button data-r="${x}">${x}</button>`).join('');
   $('sRet').innerHTML = S.periods.map((p, k) => `<tr><td>${LABEL[p]}${CAGR.has(p) ? ' <span class="na">(CAGR)</span>' : ''}</td><td class="n ${cls(r.ret[k])}"><b>${pct(r.ret[k])}</b></td></tr>`).join('');
-  window.MFN?.fill($('sNews'), words(r));
+  window.MFN?.fill($('sNews'), words(r), null, { sec: r.sec });
   if (!$('sdlg').open) $('sdlg').showModal();
   draw();
 }

@@ -10,6 +10,8 @@ function liveUrl() {
   if (window.MF_LIVE_NEWS_URL) return window.MF_LIVE_NEWS_URL;
   const h = location.hostname;
   if (h.endsWith('.github.io')) { const owner = h.split('.')[0], repo = location.pathname.split('/')[1]; if (repo) return `https://raw.githubusercontent.com/${owner}/${repo}/live-data/news.json`; }
+  // Own domain (fundvaani.in): same live feed, refreshed about every 5 minutes.
+  if (h && !/^(localhost|127\.|\[::1\])/.test(h)) return 'https://raw.githubusercontent.com/shekhartejwani/mf-tracker/live-data/news.json';
   return null;
 }
 async function load(force) {
@@ -77,13 +79,19 @@ function render() {
 }
 
 // Related headlines for a pop-up: any headline mentioning one of the given words.
-async function fill(el, words, headEl) {
+// If none name it, show the latest headlines on its sector (or the wider market) that may explain the move.
+async function fill(el, words, headEl, more = {}) {
   el.innerHTML = '<li class="meta">Loading headlines…</li>';
   await load();
   const ws = (words || []).filter(w => w && w.length >= 2);
   const rx = ws.length ? new RegExp(ws.map(w => (w.length <= 4 && w === w.toUpperCase() ? '\\b' : '\\b') + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').join('|'), ws.some(w => w.length > 4 || w !== w.toUpperCase()) ? 'i' : '') : null;
   const hits = rx && N ? N.items.filter(x => rx.test(x.t)).slice(0, 6) : [];
-  el.innerHTML = hits.length ? hits.map(x => item(x, true)).join('') : `<li class="meta">No headlines in the last 4 days mention ${esc(ws[0] || 'this')}.</li>`;
+  if (hits.length || !N) { el.innerHTML = hits.length ? hits.map(x => item(x, true)).join('') : '<li class="meta">Headlines are not available right now.</li>'; if (headEl) headEl.hidden = false; return; }
+  const bySec = more.sec ? N.items.filter(x => (x.sec || []).includes(more.sec)).slice(0, 5) : [];
+  const tag = more.tag || 'Markets', wide = N.items.filter(x => (x.tags || []).includes(tag)).slice(0, 5);
+  const alt = bySec.length ? bySec : wide;
+  const what = bySec.length ? `the ${esc(more.sec)} sector` : tag === 'Global' ? 'world markets' : 'the market';
+  el.innerHTML = `<li class="meta">No headlines in the last 4 days name ${esc(ws[0] || 'this')}. Latest on ${what}, which may explain the move:</li>` + alt.map(x => item(x, true)).join('');
   if (headEl) headEl.hidden = false;
 }
 
