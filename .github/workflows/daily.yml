@@ -77,6 +77,7 @@ jobs:
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
           python3 make_voice_text.py || true   # what Mitra says aloud, from guide_text.py
           cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png og.png _site/
+          node check-data.mjs || true   # daily data check: compares with AMFI, BSE, NSE; writes data/checks.json
           cp data/*.json _site/data/
           [ -d data/s ] && cp -r data/s _site/data/ || true
           node build-standalone.mjs _site/data _site/mf-tracker-offline.html
