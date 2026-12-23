@@ -272,18 +272,40 @@ document.addEventListener('click', e => {
 });
 
 // "+ Add": search and add to the watchlist without leaving this page.
-let wres = [];
+// With nothing typed, it shows ready-made lists to pick from: popular funds by category, the most traded stocks, indices and commodities.
+let wres = [], wkind = 'f', wcat = '';
+const WKINDS = [['f', 'Mutual funds'], ['s', 'Stocks'], ['i', 'Indices'], ['c', 'Commodities']];
+const WBIG = 'RELIANCE HDFCBANK ICICIBANK INFY TCS BHARTIARTL LT ITC SBIN AXISBANK KOTAKBANK HINDUNILVR BAJFINANCE MARUTI M&M SUNPHARMA HCLTECH TITAN NTPC ULTRACEMCO POWERGRID TATASTEEL ASIANPAINT NESTLEIND BAJAJFINSV TECHM WIPRO ADANIPORTS ADANIENT ONGC COALINDIA JSWSTEEL HAL BEL ETERNAL TRENT DMART TMPV'.split(' ');
+const WSCATS = [['big', 'Well-known large companies'], ['traded', 'Most traded today']];
+const WCATS = [['', 'Most popular'], ['^Large Cap', 'Large cap'], ['^Flexi Cap', 'Flexi cap'], ['^Mid Cap', 'Mid cap'], ['^Small Cap', 'Small cap'], ['ELSS', 'Tax saver (ELSS)'], ['Index Funds|ETF', 'Index funds'], ['Hybrid|Balanced|Multi Asset', 'Hybrid'], ['Gold|Silver', 'Gold & silver'], ['Liquid|Overnight|Money Market|Debt|Bond|Gilt|Duration', 'Debt & liquid']];
 function wAddOpen(open) {
   $('wAdd').hidden = !open; $('wAddBtn').setAttribute('aria-expanded', open);
-  if (open) { buildIndex(); $('wq').value = ''; $('wRes').innerHTML = '<p class="meta">Type a name, for example <i>Parag Parikh</i>, <i>Reliance</i> or <i>Nifty</i>.</p>'; $('wq').focus(); }
+  if (open) { $('wq').value = ''; wBrowse(); }
 }
-function wPaint() {
-  $('wRes').innerHTML = wres.length ? wres.map((r, i) => { const on = inWatch(r.t, r.id); return `<div class="gr wr"><span class="gt t${r.t}">${TYPE[r.t]}</span><span class="gn"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><button type="button" class="wpick${on ? ' on' : ''}" data-wi="${i}" aria-label="${on ? 'Remove ' : 'Add '}${esc(r.name)}">${on ? '✓ Added' : '+ Add'}</button></div>`; }).join('')
-    : `<p class="meta">No matches yet${idx && idx.length < 9000 ? ' (stocks and markets are still loading)' : ''}.</p>`;
+async function wBrowse() {
+  $('wChips').hidden = false;
+  $('wChips').innerHTML = `<div class="wkinds">${WKINDS.map(([k, n]) => `<button type="button" data-wk="${k}" class="${k === wkind ? 'on' : ''}">${n}</button>`).join('')}</div>`
+    + (wkind === 'f' || wkind === 's' ? `<div class="wcats">${(wkind === 'f' ? WCATS : WSCATS).map(([k, n]) => `<button type="button" data-wc="${esc(k)}" class="${k === wcat ? 'on' : ''}">${n}</button>`).join('')}</div>` : '');
+  $('wRes').innerHTML = '<p class="meta">Loading…</p>';
+  await buildIndex();
+  if (wkind === 's') await window.MFS?.load().catch(() => null); else if (wkind !== 'f') await window.MFG?.load().catch(() => null);
+  await new Promise(r => setTimeout(r, 0)); // let the stock and market lists join the search index
+  const rx = wkind === 'f' && wcat ? new RegExp(wcat, 'i') : null;
+  const ok = wkind === 'f' ? x => x.t === 'f' && (!rx || rx.test(x.sub)) : wkind === 's' ? x => x.t === 's' : wkind === 'i' ? x => x.t === 'g' && x.sub.startsWith('Index') : x => x.t === 'g' && /^Commodity/.test(x.sub);
+  wres = idx.filter(ok).sort((a, b) => b.size - a.size);
+  if (wkind === 's' && wcat === 'big') { const at = x => WBIG.indexOf(x.sub.split(' · ')[0]); wres = wres.filter(x => at(x) >= 0).sort((a, b) => at(a) - at(b)); }
+  wres = wres.slice(0, 40);
+  if (wkind === 'i') wres.sort((a, b) => (b.sub.includes('India') - a.sub.includes('India')));
+  wPaint(wkind === 'f' ? 'Biggest funds by money invested. Or type a name above.' : wkind === 's' ? (wcat === 'big' ? 'Some of India\'s largest listed companies. Or type a name above.' : 'Stocks with the most money traded on BSE in the last session. Or type a name above.') : 'Or type a name above.');
+}
+function wPaint(note) {
+  $('wRes').innerHTML = (note ? `<p class="meta wnote">${note}</p>` : '') + (wres.length ? wres.map((r, i) => { const on = inWatch(r.t, r.id); return `<div class="gr wr"><span class="gt t${r.t}">${TYPE[r.t]}</span><span class="gn"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><button type="button" class="wpick${on ? ' on' : ''}" data-wi="${i}" aria-label="${on ? 'Remove ' : 'Add '}${esc(r.name)}">${on ? '✓ Added' : '+ Add'}</button></div>`; }).join('')
+    : `<p class="meta">No matches yet${idx && idx.length < 9000 ? ' (stocks and markets are still loading)' : ''}.</p>`);
 }
 $('wAddBtn').addEventListener('click', () => wAddOpen($('wAdd').hidden));
 $('wAddClose').addEventListener('click', () => wAddOpen(false));
-$('wq').addEventListener('input', async () => { await buildIndex(); const q = $('wq').value.trim(); if (!q) { $('wRes').innerHTML = ''; return; } wres = search(q, 'fsg', 15); wPaint(); });
+$('wChips').addEventListener('click', e => { const k = e.target.closest('[data-wk]'), c = e.target.closest('[data-wc]'); if (k) { wkind = k.dataset.wk; wcat = wkind === 's' ? 'big' : ''; } else if (c) wcat = c.dataset.wc; else return; $('wq').value = ''; wBrowse(); });
+$('wq').addEventListener('input', async () => { await buildIndex(); const q = $('wq').value.trim(); if (!q) { wBrowse(); return; } $('wChips').hidden = true; wres = search(q, 'fsg', 15); wPaint(); });
 $('wq').addEventListener('keydown', e => { if (e.key === 'Escape') wAddOpen(false); });
 $('wRes').addEventListener('click', e => { const b = e.target.closest('[data-wi]'); if (!b) return; const r = wres[+b.dataset.wi]; toggleWatch(r.t, r.id); wPaint(); renderWatch(); renderWatchMini(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-wadd]')) { wAddOpen(true); $('wAdd').scrollIntoView({ block: 'nearest' }); } });

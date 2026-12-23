@@ -10,7 +10,7 @@ import { writeFile } from 'node:fs/promises';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
 import { history, at } from './yahoo.mjs';
 
-const UA = 'Mozilla/5.0 (compatible; IndiaMFTracker/1.0; +https://shekhartejwani.github.io/mf-tracker/)';
+const UA = 'Mozilla/5.0 (compatible; FundVaani/1.0; +https://fundvaani.in/)';
 const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
 const get = async (url, type = 'text') => { const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(r.status + ' ' + url); return type === 'buf' ? Buffer.from(await r.arrayBuffer()) : type === 'json' ? r.json() : r.text(); };
 const ent = s => s.replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n));

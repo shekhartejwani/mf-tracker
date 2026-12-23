@@ -8,7 +8,7 @@ const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
 const KV = 'https://api.kuvera.in/mf/api/';
 const OUT = new URL('./data/managers.json', import.meta.url);
 const WEEK = 6.5 * 864e5;
-const UA = { 'User-Agent': 'IndiaMFTracker/1.0 (weekly fund-manager refresh; https://shekhartejwani.github.io/mf-tracker/)' };
+const UA = { 'User-Agent': 'FundVaani/1.0 (weekly fund-manager refresh; https://fundvaani.in/)' };
 
 async function getJson(url, tries = 3) {
   for (let i = 1; ; i++) {

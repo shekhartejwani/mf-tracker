@@ -7,7 +7,7 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 
 const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
-const UA = 'Mozilla/5.0 (compatible; IndiaMFTracker/1.0; +https://shekhartejwani.github.io/mf-tracker/)';
+const UA = 'Mozilla/5.0 (compatible; FundVaani/1.0; +https://fundvaani.in/)';
 const OUT = new URL('./data/ipo.json', import.meta.url);
 const get = async (url, json) => { const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(r.status + ' ' + url); return json ? r.json() : r.text(); };
 const iso = d => d.toISOString().slice(0, 10);

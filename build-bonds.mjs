@@ -10,7 +10,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { inflateRawSync } from 'node:zlib';
 
 const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
-const UA = 'Mozilla/5.0 (compatible; IndiaMFTracker/1.0; +https://shekhartejwani.github.io/mf-tracker/)';
+const UA = 'Mozilla/5.0 (compatible; FundVaani/1.0; +https://fundvaani.in/)';
 const OUT = new URL('./data/bonds.json', import.meta.url), HIST = new URL('./data/bonds-history.json', import.meta.url);
 const get = async (url, type = 'text', ms = 60000) => {
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: '*/*' }, signal: AbortSignal.timeout(ms) });
