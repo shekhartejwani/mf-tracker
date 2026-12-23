@@ -224,12 +224,22 @@ for (const [dlg, t] of [['dlg', 'f'], ['sdlg', 's'], ['gdlg', 'g']]) {
   const head = document.querySelector(`#${dlg} .dlg-h`), b = document.createElement('button');
   b.className = 'star'; b.type = 'button'; b.dataset.dlg = dlg; b.textContent = '☆'; b.setAttribute('aria-label', 'Add to watchlist');
   head.insertBefore(b, head.querySelector('.x'));
-  b.addEventListener('click', () => { const c = cur[dlg]; if (!c) return; toggleWatch(t, c); paintStar(dlg, t); if (!$('vWatch').hidden) renderWatch(); });
+  b.addEventListener('click', () => { const c = cur[dlg]; if (!c) return; toggleWatch(t, c); paintStar(dlg, t); if (!$('vWatch').hidden) renderWatch(); else wToast(dlg, inWatch(t, c)); });
 }
 function paintStar(dlg, t) { const b = document.querySelector(`#${dlg} .star`), on = inWatch(t, cur[dlg]); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = on ? 'Remove from watchlist' : 'Add to watchlist'; }
 window.addEventListener('mf:fundopen', e => { cur.dlg = e.detail.code; paintStar('dlg', 'f'); });
 window.addEventListener('mf:stockopen', e => { cur.sdlg = e.detail.code; paintStar('sdlg', 's'); });
 window.addEventListener('mf:globalopen', e => { cur.gdlg = e.detail.sym; paintStar('gdlg', 'g'); });
+
+// After ☆ on a fund, stock or index opened from another tab: a note with a quick way back to the watchlist.
+function wToast(dlg, on) {
+  const box = $(dlg); let n = box.querySelector('.wtoast'); if (n) n.remove();
+  n = document.createElement('div'); n.className = 'wtoast'; n.setAttribute('role', 'status');
+  n.innerHTML = on ? '<span>★ Added to your watchlist</span><a href="#watch">Go to watchlist →</a>' : '<span>Removed from your watchlist</span>';
+  box.appendChild(n);
+  n.querySelector('a')?.addEventListener('click', () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+  clearTimeout(wToast.t); wToast.t = setTimeout(() => n.remove(), 6000);
+}
 
 async function watchRows() {
   const needS = watch.some(w => w.t === 's'), needG = watch.some(w => w.t === 'g');
@@ -243,12 +253,12 @@ async function watchRows() {
   }).filter(Boolean);
 }
 async function renderWatch() {
-  if (!watch.length) { $('wList').innerHTML = '<div class="emptyc"><b>Your watchlist is empty</b><p>Open any fund, stock or index and tap ☆ to keep an eye on it here.</p><a class="ghost sm" href="#performance">Browse funds</a> <a class="ghost sm" href="#stocks">Browse stocks</a></div>'; return; }
+  if (!watch.length) { $('wList').innerHTML = '<div class="emptyc"><b>Your watchlist is empty</b><p>Tap <b>+ Add</b> above to search for a fund, stock or index, or tap ☆ on any of them.</p><button type="button" class="ghost sm" data-wadd>+ Add to watchlist</button></div>'; return; }
   const rows = await watchRows();
   $('wList').innerHTML = `<div class="tablewrap"><table class="wtab"><thead><tr><th>Name</th><th class="n">Price / NAV</th><th class="n">1 day</th><th class="n">1 month</th><th class="n">1 year</th><th></th></tr></thead><tbody>${rows.map(r => `<tr>
-    <td><button class="link" data-open="${r.w.t}:${esc(r.w.id)}"><b>${esc(r.name)}</b></button><small>${TYPE[r.w.t]} · ${esc(r.sub)}</small></td><td class="n">${r.last}</td>
-    <td class="n ${cls(r.d)}">${pct(r.d)}</td><td class="n ${cls(r.m)}">${pct(r.m)}</td><td class="n ${cls(r.y)}">${pct(r.y)}</td>
-    <td class="n"><button class="xb" data-rm="${r.w.t}:${esc(r.w.id)}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>`;
+    <td><button class="link" data-open="${r.w.t}:${esc(r.w.id)}"><b>${esc(r.name)}</b></button><small>${TYPE[r.w.t]} · ${esc(r.sub)}</small></td><td class="n" data-l="Price">${r.last}</td>
+    <td class="n ${cls(r.d)}" data-l="1 day">${pct(r.d)}</td><td class="n ${cls(r.m)}" data-l="1 month">${pct(r.m)}</td><td class="n ${cls(r.y)}" data-l="1 year">${pct(r.y)}</td>
+    <td class="n wx"><button class="xb" data-rm="${r.w.t}:${esc(r.w.id)}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 async function renderWatchMini() {
   if (!watch.length) { $('hWatch').innerHTML = '<p class="meta">Tap ☆ on any fund, stock or index to follow it here.</p>'; return; }
@@ -260,6 +270,23 @@ document.addEventListener('click', e => {
   if (o) { const [t, ...rest] = o.dataset.open.split(':'), id = rest.join(':'); openItem({ t, id: t === 'g' ? id : +id }); }
   if (rm) { const [t, ...rest] = rm.dataset.rm.split(':'); toggleWatch(t, t === 'g' ? rest.join(':') : +rest.join(':')); renderWatch(); }
 });
+
+// "+ Add": search and add to the watchlist without leaving this page.
+let wres = [];
+function wAddOpen(open) {
+  $('wAdd').hidden = !open; $('wAddBtn').setAttribute('aria-expanded', open);
+  if (open) { buildIndex(); $('wq').value = ''; $('wRes').innerHTML = '<p class="meta">Type a name, for example <i>Parag Parikh</i>, <i>Reliance</i> or <i>Nifty</i>.</p>'; $('wq').focus(); }
+}
+function wPaint() {
+  $('wRes').innerHTML = wres.length ? wres.map((r, i) => { const on = inWatch(r.t, r.id); return `<div class="gr wr"><span class="gt t${r.t}">${TYPE[r.t]}</span><span class="gn"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><button type="button" class="wpick${on ? ' on' : ''}" data-wi="${i}" aria-label="${on ? 'Remove ' : 'Add '}${esc(r.name)}">${on ? '✓ Added' : '+ Add'}</button></div>`; }).join('')
+    : `<p class="meta">No matches yet${idx && idx.length < 9000 ? ' (stocks and markets are still loading)' : ''}.</p>`;
+}
+$('wAddBtn').addEventListener('click', () => wAddOpen($('wAdd').hidden));
+$('wAddClose').addEventListener('click', () => wAddOpen(false));
+$('wq').addEventListener('input', async () => { await buildIndex(); const q = $('wq').value.trim(); if (!q) { $('wRes').innerHTML = ''; return; } wres = search(q, 'fsg', 15); wPaint(); });
+$('wq').addEventListener('keydown', e => { if (e.key === 'Escape') wAddOpen(false); });
+$('wRes').addEventListener('click', e => { const b = e.target.closest('[data-wi]'); if (!b) return; const r = wres[+b.dataset.wi]; toggleWatch(r.t, r.id); wPaint(); renderWatch(); renderWatchMini(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-wadd]')) { wAddOpen(true); $('wAdd').scrollIntoView({ block: 'nearest' }); } });
 
 // ---------------- portfolio ----------------
 let port = store.get('portfolio', []);

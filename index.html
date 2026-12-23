@@ -177,7 +177,8 @@
 </div>
 
 <div id="vWatch" class="view" hidden>
-  <section class="band phead"><h2 class="pageh">Watchlist</h2><p class="meta">Tap ☆ on any fund, stock or index to add it here. Saved in this browser only.</p></section>
+  <section class="band phead"><div class="whead"><h2 class="pageh">Watchlist</h2><button type="button" class="wadd" id="wAddBtn" aria-expanded="false"><span aria-hidden="true">+</span> Add</button></div><p class="meta">Add funds, stocks or indices with <b>+ Add</b>, or tap ☆ on any of them. Saved in this browser only.</p></section>
+  <section class="band" id="wAdd" hidden><div class="waddbox"><input id="wq" type="search" placeholder="Search a fund, stock or index…" autocomplete="off" aria-label="Search to add to watchlist"><button type="button" class="xb" id="wAddClose" aria-label="Close">×</button></div><div id="wRes" class="wres"></div></section>
   <section class="band"><div id="wList"></div></section>
 </div>
 
