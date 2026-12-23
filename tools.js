@@ -564,8 +564,16 @@ function basketReturns(b) {
 function encode(b) { return btoa(unescape(encodeURIComponent(JSON.stringify({ n: b.name, i: b.items.map(x => [x.code, x.w]) })))).replace(/=+$/, ''); }
 function decode(s) { const o = JSON.parse(decodeURIComponent(escape(atob(s)))); return { name: String(o.n || 'Shared basket').slice(0, 80), items: (o.i || []).map(([c, w]) => ({ code: +c, w: +w })).filter(x => M.byCode.has(x.code)) }; }
 
+// The number beside "My money": everything saved there (watchlist, holdings, baskets).
+function mmCount() {
+  const n = k => { try { const v = JSON.parse(localStorage.getItem('mft:' + k)); return Array.isArray(v) ? v.length : 0; } catch { return 0; } };
+  const c = n('watch') + n('portfolio') + n('baskets');
+  const el = $('bCount'); if (el) el.textContent = c ? `(${c})` : '';
+}
+addEventListener('mft:saved', mmCount);
+addEventListener('storage', mmCount);
 function renderList() {
-  $('bCount').textContent = baskets.length ? `(${baskets.length})` : '';
+  mmCount();
   $('bList').innerHTML = baskets.length ? baskets.map(b => {
     const r = basketReturns(b)[M.P.indexOf('1Y')];
     return `<button class="bitem ${cur && cur.id === b.id ? 'on' : ''}" data-id="${b.id}"><b>${M.esc(b.name)}</b><span>${b.items.length} funds · 1Y <span class="${M.cls(r)}">${M.pct(r)}</span></span></button>`;

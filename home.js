@@ -9,7 +9,7 @@ const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'dn' : '';
 const arrow = v => v > 0 ? '▲' : v < 0 ? '▼' : '';
 const inr0 = v => '₹' + Math.round(v).toLocaleString('en-IN');
 const rupee = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e7 ? s + '₹' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? s + '₹' + (a / 1e5).toFixed(2) + ' L' : s + '₹' + Math.round(a).toLocaleString('en-IN'); };
-const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('mft:' + k)); return v ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mft:' + k, JSON.stringify(v)); } catch {} } };
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('mft:' + k)); return v ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mft:' + k, JSON.stringify(v)); } catch {} window.dispatchEvent(new Event('mft:saved')); } };
 let M = null, N = null;
 
 // ---------------- prices: snapshot + live rupee rates ----------------
