@@ -94,7 +94,16 @@ async function quotes() {
         const closes = (r.indicators?.quote?.[0]?.close || []).filter(v => v != null);
         const step = Math.max(1, Math.ceil(closes.length / 60));
         const pts = closes.filter((v, k) => k % step === 0 || k === closes.length - 1).map(v => +v.toPrecision(6));
-        out.push({ sym: s, name: n, group: g, price: m.regularMarketPrice, prev: prev || null, chg: prev ? Math.round((m.regularMarketPrice / prev - 1) * 1e4) / 100 : null, cur: m.currency, t: m.regularMarketTime, pts });
+        // Yahoo's headline price is sometimes stuck on an old value (around the close it has shown the
+        // previous day's close). If the latest 5-minute bar is from the same day and clearly differs, trust the bar.
+        let price = m.regularMarketPrice, t = m.regularMarketTime;
+        const ts = r.timestamp || [], raw = r.indicators?.quote?.[0]?.close || [];
+        let k = raw.length - 1; while (k >= 0 && raw[k] == null) k--;
+        if (k >= 0 && ts[k]) {
+          const off = m.gmtoffset || 0, day = x => new Date((x + off) * 1000).toISOString().slice(0, 10);
+          if (day(ts[k]) === day(t || ts[k]) && Math.abs(raw[k] / price - 1) > 0.002) { price = +raw[k].toPrecision(8); t = Math.max(t || 0, ts[k]); }
+        }
+        out.push({ sym: s, name: n, group: g, price, prev: prev || null, chg: prev ? Math.round((price / prev - 1) * 1e4) / 100 : null, cur: m.currency, t, pts });
       }
     } catch (e) { console.warn('  quotes:', e.message); }
     await new Promise(r => setTimeout(r, 400));
