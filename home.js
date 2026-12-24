@@ -73,6 +73,10 @@ const spark = (pts, up, w = 120, h = 36) => {
   const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - lo) / span * (h - 4)).toFixed(1)}`).join(' ');
   return `<svg class="spk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${d}" fill="none" stroke="var(${up ? '--upbar' : '--dnbar'})" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 };
+// The exchange's own live page for each Indian index card, so visitors can check the official number.
+const EXLINK = { '^NSEI': ['NSE', 'https://www.nseindia.com/market-data/live-market-indices'], '^NSEBANK': ['NSE', 'https://www.nseindia.com/market-data/live-market-indices'],
+  'NIFTY_MIDCAP_100.NS': ['NSE', 'https://www.nseindia.com/market-data/live-market-indices'], '^INDIAVIX': ['NSE', 'https://www.nseindia.com/market-data/live-market-indices'],
+  '^BSESN': ['BSE', 'https://www.bseindia.com/sensex/code/16'] };
 const CARDS = ['^NSEI', '^BSESN', '^NSEBANK', 'NIFTY_MIDCAP_100.NS', '^INDIAVIX', 'INR=X', 'GC=F', '^GSPC'];
 function marketStatus() {
   const now = new Date(Date.now() + 5.5 * 3600e3), d = now.getUTCDay(), m = now.getUTCHours() * 60 + now.getUTCMinutes();
@@ -82,9 +86,10 @@ function marketStatus() {
 }
 function renderCards() {
   const map = bySym();
-  $('hIdx').innerHTML = CARDS.map(s => map.get(s)).filter(Boolean).map(q => `
+  $('hIdx').innerHTML = CARDS.map(s => map.get(s)).filter(Boolean).map(q => { const x = EXLINK[q.sym]; return `<div class="icw">
     <button class="icard" data-sym="${esc(q.sym)}"><span class="in">${esc(q.name)}${q.live ? ' <i class="ld" title="Live"></i>' : ''}</span>
-      <b>${q.sym === 'GC=F' ? '$' : FX[q.sym] ? '₹' : ''}${fmtP(q)}</b><span class="ic ${qcls(q)}">${chgTxt(q)}</span>${spark(q.pts && q.live ? [...q.pts, q.price] : q.pts, (q.chg ?? 0) >= 0)}</button>`).join('');
+      <b>${q.sym === 'GC=F' ? '$' : FX[q.sym] ? '₹' : ''}${fmtP(q)}</b><span class="ic ${qcls(q)}">${chgTxt(q)}</span>${spark(q.pts && q.live ? [...q.pts, q.price] : q.pts, (q.chg ?? 0) >= 0)}</button>${x ? `
+    <a class="xlive" href="${x[1]}" target="_blank" rel="noopener" title="See the live ${esc(q.name)} on the ${x[0]} website"><span class="xl-full">See live on </span>${x[0]} ↗</a>` : ''}</div>`; }).join('');
   const t = Math.max(...(N.quotes || []).map(q => q.t || 0)) * 1000;
   $('hMeta').textContent = `Prices as of ${new Date(t || Date.parse(N.generatedAt)).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · refreshed automatically · exchange data may be delayed`;
 }
