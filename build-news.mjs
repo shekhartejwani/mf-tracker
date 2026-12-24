@@ -130,8 +130,10 @@ async function fixPrev(out) {
   const exch = out.filter(q => ['India', 'Sector', 'World'].includes(q.group) && q.t);
   for (let i = 0; i < exch.length; i += 20) {
     const part = exch.slice(i, i + 20);
-    try {
-      const q = new URLSearchParams({ symbols: part.map(x => x.sym).join(','), range: '5d', interval: '60m' });
+    // Hourly bars first, then daily bars: a daily bar holds the official closing price (after the closing
+    // session), which the last hourly bar can miss, so where it exists it wins.
+    for (const interval of ['60m', '1d']) try {
+      const q = new URLSearchParams({ symbols: part.map(x => x.sym).join(','), range: '5d', interval });
       const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const j = await res.json(), by = new Map((j.spark?.result || []).map(r => [r.symbol, r.response?.[0]]));
@@ -142,7 +144,7 @@ async function fixPrev(out) {
         r.timestamp.forEach((t, k) => { if (cl[k] > 0 && day(t) < today) last = cl[k]; });
         if (last) x.prev = +last.toPrecision(7);
       }
-    } catch (e) { console.warn('  previous close:', e.message); }
+    } catch (e) { console.warn('  previous close:', interval, e.message); }
     await new Promise(r => setTimeout(r, 400));
   }
   const nse = out.filter(q => NSE_NAMES[q.sym] && q.t);
