@@ -1,0 +1,60 @@
+name: Watchdog (checks all four sites)
+# Twice a day: opens FundVaani, Abhyas, Common Ground and Hisaab, checks that their data is fresh, restarts a stuck job,
+# and opens an issue when something does not mend by itself. GitHub emails the owner about that issue. It closes itself when all is fine.
+on:
+  schedule:
+    - cron: '40 4 * * *'    # 10:10 IST
+    - cron: '40 15 * * *'   # 21:10 IST
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test alert email
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency:
+  group: health
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check all four sites
+        run: node health.mjs
+      - name: Restart stuck jobs
+        run: |
+          while read -r f || [ -n "$f" ]; do [ -n "$f" ] && { echo "restarting $f"; gh workflow run "$f" --ref main || true; }; done < rerun.txt
+      - name: Save the result
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir out && cp status.json out/ && cd out && git init -q -b status && git add . && git commit -qm "Checked $(date -u +'%F %H:%M UTC')"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" status
+      - name: Tell the owner, or close the message when all is fine
+        run: |
+          gh label create watchdog --color D93F0B --description "Messages from the automatic check" 2>/dev/null || true
+          n=$(gh issue list --label watchdog --state open --json number -q '.[0].number // empty')
+          ids() { grep -o 'ids: .* -->' || true; }
+          if [ -s alert.md ]; then
+            if [ -z "$n" ]; then
+              gh issue create --title "Your websites need a look" --body-file alert.md --label watchdog --assignee "$GITHUB_REPOSITORY_OWNER"
+            else
+              old=$(gh issue view "$n" --json body -q .body | ids); new=$(ids < alert.md)
+              gh issue edit "$n" --body-file alert.md
+              [ "$old" = "$new" ] || gh issue comment "$n" --body "@$GITHUB_REPOSITORY_OWNER the list above has changed. Please read it again."
+            fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "Everything is fine again. Nothing to do."
+          fi
+      - name: Send a test alert
+        if: inputs.test
+        run: |
+          u=$(gh issue create --title "Test message from your website watchdog" --label watchdog --assignee "$GITHUB_REPOSITORY_OWNER" --body "Hello @$GITHUB_REPOSITORY_OWNER, this is only a test. If this reached your email, real alerts will reach you too. Nothing to do.")
+          sleep 20; gh issue close "$u"

@@ -74,6 +74,7 @@ jobs:
           for f in global stocks news managers bonds bonds-history ipo ipo-global; do
             [ -f data/$f.json ] || curl -fsSL "${SITE_URL%/}/data/$f.json" -o data/$f.json || true
           done
+          node guard.mjs || true   # if a source had a bad day, keep the last good copy of that section (see guard.mjs)
           # Every page file at the top level: HTML, styles, scripts (the .mjs build scripts are not copied), app icons and manifest.
           python3 make_voice_text.py || true   # what Mitra says aloud, from guide_text.py
           cp index.html *.css *.js manifest.webmanifest icon.svg icon-192.png icon-512.png og.png _site/
