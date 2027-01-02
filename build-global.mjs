@@ -103,6 +103,15 @@ async function main() {
 
   console.log(`Fetching ${ALL.length} instruments…`);
   const hist = await history(ALL.map(r => r[0]));
+  // Yahoo sometimes has no history for a continuous futures symbol (cocoa, for one). Use the nearest active contract month instead.
+  const MONTHS = { 'CC=F': ['CC', 'NYB', { H: 3, K: 5, N: 7, U: 9, Z: 12 }], 'KC=F': ['KC', 'NYB', { H: 3, K: 5, N: 7, U: 9, Z: 12 }], 'SB=F': ['SB', 'NYB', { H: 3, K: 5, N: 7, V: 10 }], 'CT=F': ['CT', 'NYB', { H: 3, K: 5, N: 7, V: 10, Z: 12 }] };
+  for (const [sym, [root, ex, mon]] of Object.entries(MONTHS)) {
+    if (hist.get(sym)) continue;
+    const now = new Date(Date.now() + 25 * 864e5), y = now.getUTCFullYear(), m = now.getUTCMonth() + 1;
+    const [c, yy] = [...Object.entries(mon).map(([k, v]) => [k, v, y]), ...Object.entries(mon).map(([k, v]) => [k, v, y + 1])].filter(([, v, yr]) => yr > y || v >= m).map(([k, , yr]) => [k, yr])[0];
+    const code = `${root}${c}${String(yy).slice(2)}.${ex}`, pts = (await history([code])).get(code);
+    if (pts) { hist.set(sym, pts); console.log(`  ${sym}: using ${code}`); }
+  }
   const dir = new URL('./data/s/', import.meta.url); await ensureDir(dir);
   const markets = [];
   for (const [sym, name, country, region, cur, kind, unit] of ALL) {

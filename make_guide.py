@@ -38,6 +38,7 @@ async def take_shots(URL, OUT):
         pg=await ctx.new_page()
         await pg.goto(URL+'#home'); await waitfor(pg,'() => window.MF && document.querySelector("#hIdx") && document.querySelector("#hIdx").children.length>0')
         codes = await pg.evaluate('''(() => { const f=window.MF.funds.filter(x=>x.plan==='Direct'&&x.opt==='Growth'&&x.aum>20000);
+          if (!f.length) f.push(...window.MF.funds.filter(x=>x.plan==='Direct'&&x.opt==='Growth')); // fund sizes missing: still make the guide
           const pick=re=>f.filter(x=>re.test(x.sub)).sort((a,b)=>(b.aum||0)-(a.aum||0))[0]?.code; return {flexi:pick(/Flexi/), large:pick(/Large Cap/), mid:pick(/Mid Cap/), small:pick(/Small Cap/), idx:pick(/Index/)}; })()''')
         print(codes)
         await pg.evaluate('''c => { localStorage.setItem('mft:watch', JSON.stringify([{t:'f',id:c.flexi},{t:'f',id:c.mid},{t:'f',id:c.small}]));

@@ -207,10 +207,13 @@ const normName = n => normBase(String(n).toLowerCase().replace(PLAN_WORDS, ' '))
 // AMFI average AUM, latest quarter. Values are in ₹ lakh per plan/option; we add up all plans of a scheme.
 async function fetchAum() {
   const years = (await getJson(AMFI_API + 'average-aum-schemewise?strType=Categorywise')).data || [];
-  for (const fy of years.slice(0, 2)) {
-    const per = (await getJson(AMFI_API + `average-aum-schemewise?strType=Categorywise&fyId=${fy.id}`)).data?.periods || [];
-    if (!per.length) continue;
-    const j = await getJson(AMFI_API + `average-aum-schemewise?strType=Categorywise&fyId=${fy.id}&periodId=${per[0].id}&MF_ID=0`);
+  const quarters = []; // newest first, across two financial years
+  for (const fy of years.slice(0, 2)) for (const p of (await getJson(AMFI_API + `average-aum-schemewise?strType=Categorywise&fyId=${fy.id}`)).data?.periods || []) quarters.push({ fy: fy.id, ...p });
+  // AMFI opens a new quarter while only a few fund houses have reported. Use it once it covers nearly as many
+  // schemes as the quarter before; until then keep the last complete one.
+  let best = null;
+  for (const q of quarters.slice(0, 3)) {
+    const j = await getJson(AMFI_API + `average-aum-schemewise?strType=Categorywise&fyId=${q.fy}&periodId=${q.id}&MF_ID=0`);
     const byCode = new Map(), groups = new Map();
     for (const g of j.data || []) for (const s of g.schemes || []) {
       const v = Object.values(s.AverageAumForTheMonth || {}).reduce((a, b) => a + (+b || 0), 0);
@@ -220,9 +223,11 @@ async function fetchAum() {
     }
     if (!byCode.size) continue;
     const map = new Map([...byCode].map(([c, k]) => [c, Math.round(groups.get(k) / 100 * 100) / 100])); // lakh -> crore
-    console.log(`  AUM: ${per[0].period}, ${map.size} schemes`);
-    return { map, period: per[0].period };
+    console.log(`  AUM: ${q.period}, ${map.size} schemes`);
+    if (best && best.map.size >= map.size * 0.9) return best;
+    best = { map, period: q.period };
   }
+  if (best) return best;
   throw new Error('no AUM data');
 }
 
@@ -334,13 +339,16 @@ async function main() {
   console.log('Fetching latest NAVs…');
   const latest = parseLatest(await get(LATEST_URL));
   const maxT = Math.max(...latest.map(s => s.date.getTime()));
-  const asOf = new Date(maxT);
+  // The site's date is the day most schemes have published for. Liquid and overnight funds publish weekend and holiday
+  // NAVs early, so the newest date alone can be a day that has not happened yet.
+  const perDay = new Map(); for (const s of latest) if ((maxT - s.date.getTime()) / 864e5 <= STALE_DAYS) perDay.set(s.date.getTime(), (perDay.get(s.date.getTime()) || 0) + 1);
+  const asOf = new Date([...perDay].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]);
   const active = latest.filter(s => (maxT - s.date.getTime()) / 864e5 <= STALE_DAYS);
   console.log(`  ${latest.length} schemes, ${active.length} active, NAV date ${iso(asOf)}`);
 
   // Anchor dates for each period
   const anchors = PERIODS.map(([key, back]) => {
-    if (!back) return { key, to: addDays(asOf, -1) };
+    if (!back) return { key, to: addDays(new Date(maxT), -1) }; // from the newest date, so funds with weekend NAVs find their own previous one
     return { key, to: back.days ? addDays(asOf, -back.days) : subMonths(asOf, back.months) };
   });
 

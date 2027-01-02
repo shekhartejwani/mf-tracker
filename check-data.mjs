@@ -55,6 +55,7 @@ async function funds(F) {
   let n = 0;
   for (const row of F.rows) {
     const a = amfi.get(row[fi.code]); if (!a || !(a[0] > 0)) continue;
+    if (Date.parse(a[1] + ' UTC') > Date.parse(row[fi.date])) continue; // AMFI has published a newer day since the build: the next update picks it up
     n++;
     if (Math.abs(a[0] - row[fi.nav]) > 1e-4) issues.push(`${row[fi.name]}: site ₹${row[fi.nav]}, AMFI ₹${a[0]} (${a[1]})`);
   }
@@ -145,7 +146,8 @@ async function world(G) {
     o.n++;
     const r1 = m.ret?.[0];
     if (q.day > m.date) o.issues.push(`${m.name}: site shows ${m.date}, latest close is ${q.day}`);
-    else if (q.day === m.date && Math.abs(m.last / q.price - 1) > 0.02) o.issues.push(`${m.name} on ${m.date}: site ${m.last}, latest ${q.price}`);
+    else if (q.day === m.date && Math.abs(m.last / q.price - 1) > (m.kind === 'commodity' ? 0.06 : 0.02)) // a commodity quote can be for a later contract month, which is priced a little differently
+      o.issues.push(`${m.name} on ${m.date}: site ${m.last}, latest ${q.price}`);
     else if (daysOld(m.date) > 6) o.issues.push(`${m.name}: last price is from ${m.date}`);
     else if (r1 != null && Math.abs(r1) > (m.kind === 'stock' ? 40 : 15)) o.issues.push(`${m.name}: 1-day change ${r1}% looks wrong`);
   }

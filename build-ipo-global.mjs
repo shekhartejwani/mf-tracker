@@ -25,13 +25,15 @@ const median = a => { a = a.filter(Number.isFinite).sort((x, y) => x - y); if (!
 
 // ---------- Japan ----------
 async function japan() {
-  const html = await get('https://www.jpx.co.jp/english/listing/stocks/new/index.html');
+  // The main page holds this calendar year only, so last year's page is added (it matters most in the first months of a year).
+  const PAGE = 'https://www.jpx.co.jp/english/listing/stocks/new/';
+  const html = await get(PAGE + 'index.html') + await get(PAGE + '00-archives-01.html').catch(e => (console.warn('  JPX last year: ' + e.message), ''));
   const raw = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => m[1]), rows = raw.map(cells);
   const abs = h => h ? new URL(h.replace(/&amp;/g, '&'), 'https://www.jpx.co.jp/').href : null;
   const out = [];
   for (let i = 0; i < rows.length - 1; i++) {
     const a = rows[i], b = rows[i + 1], m = String(a[0] || '').match(/^([A-Z][a-z]{2})\.? (\d{1,2}), (\d{4})/);
-    if (!m || a.length < 6 || !/^[0-9A-Z]{4}$/.test(a[2])) continue;
+    if (!m || a.length < 6 || !/^[0-9A-Z]{4}$/.test(a[2]) || out.some(x => x.code === a[2])) continue;
     const date = iso(new Date(Date.UTC(+m[3], MON[m[1]], +m[2])));
     const links = [...raw[i].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
     out.push({ date, name: a[1], code: a[2], sym: a[2] + '.T', seg: b[0] || '', range: a[5] || '', price: num(b[3]),
@@ -168,7 +170,9 @@ async function usa() {
   const since = iso(new Date(Date.now() - 183 * 864e5)), since2 = iso(new Date(Date.now() - 120 * 864e5));
   const rows = [];
   for (const q of [quarter(prevQ), quarter(now)]) {
-    const gz = await sec(`https://www.sec.gov/Archives/edgar/full-index/${q}/form.gz`, 'buf');
+    let gz;
+    try { gz = await sec(`https://www.sec.gov/Archives/edgar/full-index/${q}/form.gz`, 'buf'); }
+    catch (e) { if (q === quarter(now)) { console.log(`  USA: no ${q} index yet`); continue; } throw e; } // it appears a few days into a new quarter
     for (const line of gunzipSync(gz).toString('latin1').split('\n')) {
       const m = line.match(/^(424B4|424B1|S-1|S-1\/A|F-1|F-1\/A|S-11|S-11\/A)\s+(.+?)\s+(\d+)\s+(\d{4}-\d\d-\d\d)\s+(\S+)\s*$/);
       if (m) rows.push({ form: m[1], name: m[2], cik: +m[3], date: m[4] });
@@ -211,9 +215,14 @@ async function usa() {
 }
 
 // ---------- prices and summary ----------
+let prevCopy; const lastGood = async () => prevCopy ??= await get(SITE + 'data/ipo-global.json?t=' + Date.now(), 'json').catch(() => null);
 const markets = [];
 for (const [fn, label] of [[usa, 'USA'], [japan, 'Japan'], [hongKong, 'Hong Kong'], [australia, 'Australia']]) {
-  try { markets.push(await fn()); } catch (e) { console.warn(`  ${label} skipped: ${e.message}`); }
+  try { markets.push(await fn()); } catch (e) {
+    console.warn(`  ${label} skipped: ${e.message}`);
+    // Keep that country's last published list instead of dropping the country from the site.
+    const old = (await lastGood())?.markets?.find(m => m.name === label); if (old) { markets.push(old); console.log(`  ${label}: kept the previous copy`); }
+  }
 }
 const listed = markets.flatMap(m => m.list.filter(x => x.date && x.date <= today));
 const INDEX = { us: ['^GSPC', 'S&P 500'], jp: ['^N225', 'Nikkei 225'], hk: ['^HSI', 'Hang Seng Index'], au: ['^AXJO', 'S&P/ASX 200'] };
