@@ -7,23 +7,24 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to start the next run
 
 concurrency:
   group: news
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   news:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       - name: Fetch headlines and prices, publish, repeat every 5 minutes for about an hour
         # GitHub often starts scheduled runs only about once an hour, so each run keeps refreshing on its own
-        # for ~55 minutes. When the next run starts, it replaces this one (cancel-in-progress above).
+        # for ~55 minutes. A run that starts meanwhile waits for this one to finish (concurrency above).
         # Each publish is one small commit that replaces the previous one, so the branch never grows.
         run: |
           git config --global user.name "github-actions[bot]"
@@ -40,3 +41,11 @@ jobs:
             [ $((SECONDS + 300)) -ge $end ] && break
             sleep 240
           done
+      - name: Start the next run
+        # GitHub skips many scheduled starts, which left the news hours old. From 06:00 to 23:30 IST each run starts the next one.
+        if: always()
+        run: |
+          t=$(TZ=Asia/Kolkata date +%H%M)
+          if [ "$t" -ge 0600 ] && [ "$t" -lt 2330 ]; then gh workflow run news.yml --repo "$GITHUB_REPOSITORY" --ref main || true; fi
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -22,12 +22,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       - id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Build Indian fund data from AMFI
         run: node build-data.mjs
       # The steps below are not fatal: if one source fails, everything else still publishes
@@ -101,7 +101,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/_site/vendor"
           cp package/legacy/build/pdf.min.mjs package/legacy/build/pdf.worker.min.mjs package/LICENSE "$GITHUB_WORKSPACE/_site/vendor/"
           cp -r package/cmaps package/standard_fonts "$GITHUB_WORKSPACE/_site/vendor/"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Make the illustrated user guide (PDF and page images)
@@ -135,7 +135,7 @@ jobs:
             test -s "_site/$f" || { echo "Missing $f - not publishing"; exit 1; }
           done
           node -e 'const d=require("./_site/data/funds.json"); if (!(d.rows && d.rows.length > 5000)) { console.error("Fund data looks incomplete - not publishing"); process.exit(1); }'
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - name: Keep the daily schedule active
@@ -157,4 +157,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
